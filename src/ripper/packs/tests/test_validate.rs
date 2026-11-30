@@ -1,276 +1,163 @@
 //-----------------------------------------------------
-// Tests
+// Libraries
 //-----------------------------------------------------
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use super::super::read::{LoadedObject, LoadedPack};
-use super::super::error::PackError;
+use super::super::pack::{DataLocation, Kind, Pack};
 use super::super::validate::{
-    check_id,
-    check_unique_ids,
-    check_name_characters,
-    check_name_matches_file,
-    check_dependencies_exist,
-    check_glyph,
-    check_color,
-    check_unique_glyphs,
-    validate_object,
-    validate_pack,
     load_order,
-    validate
+    validate,
+    validate_dependencies_exist,
+    validate_file,
+    validate_location,
+    validate_pack,
 };
 
-use super::super::validate::{check_terrain_count, MAX_TERRAINS};
-use super::fixture::{object, pack};
+use super::fixture::{entity_file, pack, pack_with, terrain_file};
 
 //-----------------------------------------------------
-// Checkers
+// Helpers
 //-----------------------------------------------------
 
-fn check(glyph: Option<&str>) -> Vec<PackError> {
-    let glyph = glyph.map(String::from);
-    let mut errors = Vec::new();
-    check_glyph(&glyph, &PathBuf::from("wall.json"), &mut errors);
-    errors
+fn at(name: &str) -> DataLocation {
+    DataLocation { kind: Kind::Terrain, name: String::from(name) }
 }
 
-fn check_id_in_base(id: &str) -> Vec<PackError> {
-    let mut errors = Vec::new();
-    check_id(id, "base", &PathBuf::from("wall.json"), &mut errors);
-    errors
-}
-
-fn check_name(name: &str) -> Vec<PackError> {
-    let mut errors = Vec::new();
-    check_name_characters(name, &PathBuf::from("wall.json"), &mut errors);
-    errors
-}
-
-fn check_file(name: &str, file: &str) -> Vec<PackError> {
-    let mut errors = Vec::new();
-    check_name_matches_file(name, &PathBuf::from(file), &mut errors);
-    errors
-}
-
-//-----------------------------------------------------
-// Tests
-//-----------------------------------------------------
-
-#[test]
-fn one_visible_character_is_fine() {
-    assert!(check(Some("#")).is_empty());
-    assert!(check(Some(".")).is_empty());
-}
-
-#[test]
-fn a_missing_glyph_is_fine() {
-    assert!(check(None).is_empty());
-}
-
-#[test]
-fn an_empty_glyph_is_an_error() {
-    assert_eq!(check(Some("")).len(), 1);
-}
-
-#[test]
-fn two_characters_are_an_error() {
-    assert_eq!(check(Some("ab")).len(), 1);
-}
-
-#[test]
-fn a_space_is_an_error() {
-    assert_eq!(check(Some(" ")).len(), 1);
-}
-
-#[test]
-fn a_control_character_is_an_error() {
-    assert_eq!(check(Some("\t")).len(), 1);
-}
-
-#[test]
-fn the_error_names_the_file_and_shows_the_glyph() {
-    let errors = check(Some("ab"));
-
-    assert_eq!(errors[0].path, PathBuf::from("wall.json"));
-    assert!(errors[0].message.contains("\"ab\""));
-}
-
-#[test]
-fn errors_are_added_to_the_ones_already_there() {
-    let mut errors = vec![PackError::new(PathBuf::from("other.json"), String::from("earlier"))];
-
-    check_glyph(&Some(String::from("ab")), &PathBuf::from("wall.json"), &mut errors);
-
-    assert_eq!(errors.len(), 2);
-    assert_eq!(errors[0].message, "earlier");
-}
-
-#[test]
-fn a_well_formed_id_of_the_same_pack_is_fine() {
-    assert!(check_id_in_base("base:wall").is_empty());
-}
-
-#[test]
-fn an_id_without_a_colon_is_an_error() {
-    assert_eq!(check_id_in_base("wall").len(), 1);
-}
-
-#[test]
-fn an_id_with_an_empty_part_is_an_error() {
-    assert_eq!(check_id_in_base("base:").len(), 1);
-    assert_eq!(check_id_in_base(":wall").len(), 1);
-}
-
-#[test]
-fn an_id_with_two_colons_is_an_error() {
-    assert_eq!(check_id_in_base("base:wall:x").len(), 1);
-}
-
-#[test]
-fn an_id_of_another_pack_is_an_error_that_names_the_right_prefix() {
-    let errors = check_id_in_base("ice:wall");
-
-    assert_eq!(errors.len(), 1);
-    assert!(errors[0].message.contains("`base:`"));
-}
-
-#[test]
-fn the_error_names_the_file() {
-    let errors = check_id_in_base("wall");
-
-    assert_eq!(errors[0].path, PathBuf::from("wall.json"));
-}
-
-#[test]
-fn lowercase_letters_digits_and_underscores_are_fine() {
-    assert!(check_name("wall").is_empty());
-    assert!(check_name("wall_2").is_empty());
-    assert!(check_name("a1").is_empty());
-}
-
-#[test]
-fn anything_else_is_an_error() {
-    assert_eq!(check_name("Wall").len(), 1);
-    assert_eq!(check_name("my wall").len(), 1);
-    assert_eq!(check_name("wall-1").len(), 1);
-    assert_eq!(check_name("w\u{e4}ll").len(), 1);
-}
-
-#[test]
-fn an_empty_name_is_an_error() {
-    assert_eq!(check_name("").len(), 1);
-}
-
-#[test]
-fn the_error_names_the_file_and_shows_the_name() {
-    let errors = check_name("Wall");
-
-    assert_eq!(errors[0].path, PathBuf::from("wall.json"));
-    assert!(errors[0].message.contains("`Wall`"));
-}
-
-#[test]
-fn a_name_equal_to_the_file_name_is_fine() {
-    assert!(check_file("wall", "wall.json").is_empty());
-}
-
-#[test]
-fn the_folders_in_front_do_not_matter() {
-    assert!(check_file("wall", "base/terrain/wall.json").is_empty());
-}
-
-#[test]
-fn a_different_file_name_is_an_error_that_says_what_to_expect() {
-    let errors = check_file("wall", "base/terrain/stone.json");
-
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].path, PathBuf::from("base/terrain/stone.json"));
-    assert!(errors[0].message.contains("`wall.json`"));
-}
-
-#[test]
-fn capitals_count_as_a_difference() {
-    assert_eq!(check_file("wall", "Wall.json").len(), 1);
-}
-
-#[test]
-fn extra_dots_in_the_file_name_count_as_a_difference() {
-    assert_eq!(check_file("wall", "wall.v2.json").len(), 1);
-}
-
-#[test]
-fn a_good_object_has_no_errors() {
-    let mut errors = Vec::new();
-
-    validate_object(
-        &pack("base"),
-        &object("base:wall", Some("#"), "packs/base/terrain/wall.json"),
-        &mut errors,
-    );
-
-    assert!(errors.is_empty());
-}
-
-#[test]
-fn every_broken_rule_is_reported() {
-    let mut errors = Vec::new();
-
-    validate_object(
-        &pack("base"),
-        &object("ice:Wall", Some("ab"), "packs/base/terrain/stone.json"),
-        &mut errors,
-    );
-
-    assert_eq!(errors.len(), 4);
-}
-
-#[test]
-fn a_badly_shaped_id_is_one_error_not_many() {
-    let mut errors = Vec::new();
-
-    validate_object(
-        &pack("base"),
-        &object("wall", Some("#"), "packs/base/terrain/wall.json"),
-        &mut errors,
-    );
-
-    assert_eq!(errors.len(), 1);
-}
-
-// 
-
-fn pack_in(folder: &str, name: &str) -> LoadedPack {
-    let mut p = pack(name);
-    p.dir = PathBuf::from("packs").join(folder);
+fn depending_on(mut p: Pack, names: &[&str]) -> Pack {
+    let mut list = Vec::new();
+    for name in names {
+        list.push(String::from(*name));
+    }
+    p.manifest.depends_on = list;
     p
 }
 
+fn names_in_order(packs: &[Pack], order: &[usize]) -> Vec<String> {
+    let mut names = Vec::new();
+    for index in order {
+        names.push(packs[*index].name.clone());
+    }
+    names
+}
+
+//-----------------------------------------------------
+// Validate location
+//-----------------------------------------------------
+
 #[test]
-fn a_pack_in_a_folder_of_the_same_name_is_fine() {
+fn a_plain_name_is_accepted() {
+    let mut errors = Vec::new();
+    validate_location(&at("wall"), Path::new("wall.json"), &mut errors);
+    assert!(errors.is_empty());
+}
+
+#[test]
+fn nested_names_are_accepted() {
+    let mut errors = Vec::new();
+    validate_location(&at("ground/rock"), Path::new("x.json"), &mut errors);
+    assert!(errors.is_empty());
+}
+
+#[test]
+fn a_bad_piece_is_one_error() {
+    let mut errors = Vec::new();
+    validate_location(&at("Wall"), Path::new("Wall.json"), &mut errors);
+    assert_eq!(errors.len(), 1);
+}
+
+#[test]
+fn every_bad_piece_is_reported_not_just_the_first() {
+    let mut errors = Vec::new();
+    validate_location(&at("Big/rock!"), Path::new("x.json"), &mut errors);
+    assert_eq!(errors.len(), 2);
+}
+
+#[test]
+fn a_good_piece_next_to_a_bad_one_adds_only_one_error() {
+    let mut errors = Vec::new();
+    validate_location(&at("ground/Rock"), Path::new("x.json"), &mut errors);
+    assert_eq!(errors.len(), 1);
+}
+
+#[test]
+fn an_empty_piece_is_an_error() {
+    let mut errors = Vec::new();
+    validate_location(&at("a//b"), Path::new("x.json"), &mut errors);
+    assert_eq!(errors.len(), 1);
+}
+
+#[test]
+fn errors_already_in_the_list_are_kept() {
+    let mut errors = Vec::new();
+    validate_location(&at("Bad"), Path::new("x.json"), &mut errors);
+    validate_location(&at("good"), Path::new("y.json"), &mut errors);
+    assert_eq!(errors.len(), 1);
+}
+
+//-----------------------------------------------------
+// Validate file
+//-----------------------------------------------------
+
+#[test]
+fn a_good_terrain_file_has_no_errors() {
     let mut errors = Vec::new();
 
-    validate_pack(&pack_in("base", "base"), &mut errors);
+    validate_file(&terrain_file("wall", "packs/base/terrain/wall.json"), &mut errors);
 
     assert!(errors.is_empty());
 }
 
 #[test]
-fn a_pack_in_a_folder_of_another_name_is_an_error() {
+fn a_nested_entity_file_has_no_errors() {
     let mut errors = Vec::new();
 
-    validate_pack(&pack_in("ice", "base"), &mut errors);
+    validate_file(
+        &entity_file("enemies/goblin", "packs/base/entity/enemies/goblin.json"),
+        &mut errors,
+    );
+
+    assert!(errors.is_empty());
+}
+
+#[test]
+fn a_bad_file_name_is_an_error_that_names_the_file() {
+    let mut errors = Vec::new();
+
+    validate_file(&terrain_file("Wall", "packs/base/terrain/Wall.json"), &mut errors);
 
     assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].path, PathBuf::from("packs").join("ice").join("pack.json"));
-    assert!(errors[0].message.contains("folder called `base`"));
+    assert_eq!(errors[0].path, PathBuf::from("packs/base/terrain/Wall.json"));
+}
+
+//-----------------------------------------------------
+// Validate pack
+//-----------------------------------------------------
+
+#[test]
+fn a_good_pack_has_no_errors() {
+    let mut errors = Vec::new();
+
+    validate_pack(&pack("base"), &mut errors);
+
+    assert!(errors.is_empty());
+}
+
+#[test]
+fn a_bad_pack_name_is_an_error_that_names_pack_json() {
+    let mut errors = Vec::new();
+
+    validate_pack(&pack("Base"), &mut errors);
+
+    assert_eq!(errors.len(), 1);
+    assert_eq!(errors[0].path, PathBuf::from("packs").join("Base").join("pack.json"));
 }
 
 #[test]
 fn the_supported_format_version_and_none_are_fine() {
     let mut errors = Vec::new();
     let mut versioned = pack("base");
-    versioned.raw.format_version = Some(1);
+    versioned.manifest.format_version = Some(1);
 
     validate_pack(&versioned, &mut errors);
     validate_pack(&pack("base"), &mut errors);
@@ -282,7 +169,7 @@ fn the_supported_format_version_and_none_are_fine() {
 fn another_format_version_is_an_error_that_shows_it() {
     let mut errors = Vec::new();
     let mut versioned = pack("base");
-    versioned.raw.format_version = Some(2);
+    versioned.manifest.format_version = Some(2);
 
     validate_pack(&versioned, &mut errors);
 
@@ -291,112 +178,26 @@ fn another_format_version_is_an_error_that_shows_it() {
 }
 
 #[test]
-fn an_object_with_another_format_version_is_an_error() {
+fn a_bad_name_and_a_bad_version_are_both_reported() {
     let mut errors = Vec::new();
-    let mut o = object("base:wall", Some("#"), "packs/base/terrain/wall.json");
-    o.terrain.format_version = Some(2);
+    let mut broken = pack("Base");
+    broken.manifest.format_version = Some(2);
 
-    validate_object(&pack("base"), &o, &mut errors);
-
-    assert_eq!(errors.len(), 1);
-}
-
-fn with_objects(mut p: LoadedPack, objects: Vec<LoadedObject>) -> LoadedPack {
-p.objects = objects;
-p
-}
-
-#[test]
-fn different_ids_are_fine() {
-let mut errors = Vec::new();
-let packs = vec![with_objects(
-    pack("base"),
-    vec![
-        object("base:wall", Some("#"), "base/wall.json"),
-        object("base:empty", Some("."), "base/empty.json"),
-    ],
-)];
-
-check_unique_ids(&packs, &mut errors);
-
-assert!(errors.is_empty());
-}
-
-#[test]
-fn no_packs_is_fine() {
-let mut errors = Vec::new();
-
-check_unique_ids(&[], &mut errors);
-
-assert!(errors.is_empty());
-}
-
-#[test]
-fn the_same_id_twice_is_an_error_on_the_second_file() {
-let mut errors = Vec::new();
-let packs = vec![with_objects(
-    pack("base"),
-    vec![
-        object("base:wall", Some("#"), "base/wall.json"),
-        object("base:wall", Some("#"), "base/wall_copy.json"),
-    ],
-)];
-
-check_unique_ids(&packs, &mut errors);
-
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].path, PathBuf::from("base/wall_copy.json"));
-    assert!(errors[0].message.contains("base/wall.json"));
-}
-
-#[test]
-fn the_same_id_in_two_packs_is_an_error() {
-    let mut errors = Vec::new();
-    let packs = vec![
-        with_objects(pack("base"), vec![object("base:wall", Some("#"), "base/wall.json")]),
-        with_objects(pack("ice"), vec![object("base:wall", Some("#"), "ice/wall.json")]),
-    ];
-
-    check_unique_ids(&packs, &mut errors);
-
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].path, PathBuf::from("ice/wall.json"));
-}
-
-#[test]
-fn three_copies_give_two_errors_both_pointing_at_the_first() {
-    let mut errors = Vec::new();
-    let packs = vec![with_objects(
-        pack("base"),
-        vec![
-            object("base:wall", Some("#"), "a.json"),
-            object("base:wall", Some("#"), "b.json"),
-            object("base:wall", Some("#"), "c.json"),
-        ],
-    )];
-
-    check_unique_ids(&packs, &mut errors);
+    validate_pack(&broken, &mut errors);
 
     assert_eq!(errors.len(), 2);
-    assert!(errors[0].message.contains("a.json"));
-    assert!(errors[1].message.contains("a.json"));
 }
 
-fn depending_on(mut p: LoadedPack, names: &[&str]) -> LoadedPack {
-    let mut list = Vec::new();
-    for name in names {
-        list.push(String::from(*name));
-    }
-    p.raw.depends_on = list;
-    p
-}
+//-----------------------------------------------------
+// Validate dependencies exist
+//-----------------------------------------------------
 
 #[test]
 fn dependencies_that_exist_are_fine() {
     let mut errors = Vec::new();
     let packs = vec![pack("base"), depending_on(pack("ice"), &["base"])];
 
-    check_dependencies_exist(&packs, &mut errors);
+    validate_dependencies_exist(&packs, &mut errors);
 
     assert!(errors.is_empty());
 }
@@ -405,7 +206,7 @@ fn dependencies_that_exist_are_fine() {
 fn packs_without_dependencies_are_fine() {
     let mut errors = Vec::new();
 
-    check_dependencies_exist(&[pack("base")], &mut errors);
+    validate_dependencies_exist(&[pack("base")], &mut errors);
 
     assert!(errors.is_empty());
 }
@@ -415,7 +216,7 @@ fn a_missing_dependency_is_an_error_that_names_both_packs() {
     let mut errors = Vec::new();
     let packs = vec![pack("base"), depending_on(pack("ice"), &["ghost"])];
 
-    check_dependencies_exist(&packs, &mut errors);
+    validate_dependencies_exist(&packs, &mut errors);
 
     assert_eq!(errors.len(), 1);
     assert_eq!(errors[0].path, PathBuf::from("packs").join("ice").join("pack.json"));
@@ -431,18 +232,14 @@ fn every_missing_dependency_is_reported() {
         depending_on(pack("fire"), &["ghost"]),
     ];
 
-    check_dependencies_exist(&packs, &mut errors);
+    validate_dependencies_exist(&packs, &mut errors);
 
     assert_eq!(errors.len(), 4);
 }
 
-fn names_in_order(packs: &[LoadedPack], order: &[usize]) -> Vec<String> {
-    let mut names = Vec::new();
-    for index in order {
-        names.push(packs[*index].raw.name.clone());
-    }
-    names
-}
+//-----------------------------------------------------
+// Load order
+//-----------------------------------------------------
 
 #[test]
 fn packs_without_dependencies_load_in_name_order() {
@@ -543,21 +340,24 @@ fn an_unknown_dependency_is_left_to_the_other_rule() {
     assert_eq!(order, vec![0]);
 }
 
-//
+//-----------------------------------------------------
+// Validate
+//-----------------------------------------------------
 
 #[test]
 fn a_good_set_of_packs_passes_and_gets_an_order() {
     let mut errors = Vec::new();
     let packs = vec![
-        with_objects(
-            depending_on(pack("ice"), &["base"]),
-            vec![object("ice:snow", Some("*"), "packs/ice/terrain/snow.json")],
+        depending_on(
+            pack_with("ice", vec![terrain_file("snow", "packs/ice/terrain/snow.json")]),
+            &["base"],
         ),
-        with_objects(
-            pack("base"),
+        pack_with(
+            "base",
             vec![
-                object("base:wall", Some("#"), "packs/base/terrain/wall.json"),
-                object("base:empty", Some("."), "packs/base/terrain/empty.json"),
+                terrain_file("wall", "packs/base/terrain/wall.json"),
+                terrain_file("empty", "packs/base/terrain/empty.json"),
+                entity_file("enemies/goblin", "packs/base/entity/enemies/goblin.json"),
             ],
         ),
     ];
@@ -572,170 +372,29 @@ fn a_good_set_of_packs_passes_and_gets_an_order() {
 fn problems_of_every_kind_are_reported_together() {
     let mut errors = Vec::new();
     let packs = vec![
-        with_objects(
-            pack("base"),
-            vec![object("base:wall", Some("#"), "packs/base/terrain/wall.json")],
-        ),
-        with_objects(
-            depending_on(pack_in("icy", "ice"), &["ghost"]),
-            vec![object("ice:Snow", Some("ab"), "packs/icy/terrain/snow.json")],
+        pack_with("base", vec![terrain_file("wall", "packs/base/terrain/wall.json")]),
+        depending_on(
+            pack_with("ice-age", vec![terrain_file("Snow", "packs/ice-age/terrain/Snow.json")]),
+            &["ghost"],
         ),
     ];
 
     let order = validate(&packs, &mut errors);
 
-    assert_eq!(errors.len(), 5);
+    // a bad pack name, a bad file name, a missing dependency
+    assert_eq!(errors.len(), 3);
     assert_eq!(order, vec![0, 1]);
 }
 
 #[test]
-fn different_glyphs_are_fine_and_missing_glyphs_never_clash() {
+fn validate_runs_the_file_rule() {
     let mut errors = Vec::new();
-    let packs = vec![with_objects(
-        pack("base"),
-        vec![
-            object("base:wall", Some("#"), "base/wall.json"),
-            object("base:empty", Some("."), "base/empty.json"),
-            object("base:a", None, "base/a.json"),
-            object("base:b", None, "base/b.json"),
-        ],
-    )];
-
-    check_unique_glyphs(&packs, &mut errors);
-
-    assert!(errors.is_empty());
-}
-
-#[test]
-fn the_same_glyph_twice_is_an_error_on_the_second_file() {
-    let mut errors = Vec::new();
-    let packs = vec![with_objects(
-        pack("base"),
-        vec![
-            object("base:wall", Some("#"), "base/wall.json"),
-            object("base:stone", Some("#"), "base/stone.json"),
-        ],
-    )];
-
-    check_unique_glyphs(&packs, &mut errors);
-
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].path, PathBuf::from("base/stone.json"));
-    assert!(errors[0].message.contains("`#`"));
-    assert!(errors[0].message.contains("base/wall.json"));
-}
-
-#[test]
-fn the_same_glyph_in_two_packs_is_an_error() {
-    let mut errors = Vec::new();
-    let packs = vec![
-        with_objects(pack("base"), vec![object("base:wall", Some("#"), "base/wall.json")]),
-        with_objects(pack("ice"), vec![object("ice:wall", Some("#"), "ice/wall.json")]),
-    ];
-
-    check_unique_glyphs(&packs, &mut errors);
-
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].path, PathBuf::from("ice/wall.json"));
-}
-
-#[test]
-fn validate_runs_the_glyph_rule() {
-    let mut errors = Vec::new();
-    let packs = vec![with_objects(
-        pack("base"),
-        vec![
-            object("base:wall", Some("#"), "packs/base/terrain/wall.json"),
-            object("base:stone", Some("#"), "packs/base/terrain/stone.json"),
-        ],
+    let packs = vec![pack_with(
+        "base",
+        vec![terrain_file("Wall", "packs/base/terrain/Wall.json")],
     )];
 
     validate(&packs, &mut errors);
 
     assert_eq!(errors.len(), 1);
-}
-
-#[test]
-fn the_limit_of_terrains_is_enforced() {
-    let root = PathBuf::from("packs");
-    let mut errors: Vec<PackError> = Vec::new();
-
-    check_terrain_count(MAX_TERRAINS, &root, &mut errors);
-    assert!(errors.is_empty());
-
-    check_terrain_count(MAX_TERRAINS + 1, &root, &mut errors);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].path, root);
-    assert!(errors[0].message.contains("too many terrains"));
-}
-
-fn check_color_text(field: &str, text: &str) -> Vec<PackError> {
-    let mut errors = Vec::new();
-    check_color(field, text, &PathBuf::from("wall.json"), &mut errors);
-    errors
-}
-
-#[test]
-fn a_good_color_is_fine() {
-    assert!(check_color_text("fg_color", "#c8a050").is_empty());
-}
-
-#[test]
-fn upper_case_digits_are_fine() {
-    assert!(check_color_text("bg_color", "#C8A050").is_empty());
-}
-
-#[test]
-fn a_color_name_is_not_a_color() {
-    assert_eq!(check_color_text("fg_color", "red").len(), 1);
-}
-
-#[test]
-fn the_short_form_is_refused() {
-    assert_eq!(check_color_text("fg_color", "#fff").len(), 1);
-}
-
-#[test]
-fn a_missing_hash_is_refused() {
-    assert_eq!(check_color_text("fg_color", "c8a050").len(), 1);
-}
-
-#[test]
-fn a_digit_that_is_not_hex_is_refused() {
-    assert_eq!(check_color_text("fg_color", "#gg0000").len(), 1);
-}
-
-#[test]
-fn an_empty_text_is_refused() {
-    assert_eq!(check_color_text("bg_color", "").len(), 1);
-}
-
-#[test]
-fn wide_letters_are_refused_without_crashing() {
-    assert_eq!(check_color_text("fg_color", "#aéaaa").len(), 1);
-}
-
-#[test]
-fn the_message_names_the_field_and_the_text() {
-    let errors = check_color_text("bg_color", "red");
-
-    assert!(errors[0].message.contains("bg_color"));
-    assert!(errors[0].message.contains("\"red\""));
-}
-
-#[test]
-fn the_color_error_points_at_the_file() {
-    assert_eq!(check_color_text("fg_color", "red")[0].path, PathBuf::from("wall.json"));
-}
-
-#[test]
-fn bad_colors_are_reported_through_validate_object() {
-    let mut errors = Vec::new();
-    let mut broken = object("base:wall", Some("#"), "packs/base/terrain/wall.json");
-    broken.terrain.fg_color = String::from("red");
-    broken.terrain.bg_color = String::from("#12");
-
-    validate_object(&pack("base"), &broken, &mut errors);
-
-    assert_eq!(errors.len(), 2);
 }

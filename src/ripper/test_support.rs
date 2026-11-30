@@ -2,7 +2,8 @@
 // Libraries
 //-----------------------------------------------------
 
-use crate::ripper::content::store::{Content, TerrainDef, TerrainId};
+use crate::ripper::content::store::{Content, TerrainId};
+use crate::ripper::content::terrain::TerrainDef;
 use crate::ripper::core::color::Color;
 
 //-----------------------------------------------------

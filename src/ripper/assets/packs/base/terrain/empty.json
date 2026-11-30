@@ -1,11 +1,7 @@
 {
-  "format_version": 1,
-  "id": "base:empty",
-  "category": "terrain",
-  "description": "Open ground. Anything can walk on it and see across it.",
-  "glyph": ".",
-  "fg_color": "#404040",
-  "bg_color": "#101010",
-  "walkable": true,
-  "transparent": true
+  "glyph": "#",
+  "fg_color": "#c8c8c8",
+  "bg_color": "#303030",
+  "walkable": false,
+  "transparent": false
 }

@@ -3,6 +3,7 @@
 //-----------------------------------------------------
 
 use crate::ripper::content::store::{Content, TerrainId};
+use crate::ripper::content::sprite::SpriteCell;
 use crate::ripper::core::grid::Grid;
 use crate::ripper::world::level::Level;
 
@@ -50,4 +51,23 @@ pub fn paint_level(level: &Level) -> Frame {
 
     // 3. return the frame
     frame
+}
+
+//-----------------------------------------------------
+// Paint Cell
+//-----------------------------------------------------
+
+pub fn paint_cell(sprite_cell: &SpriteCell, below: Cell) -> Cell {
+
+    // 1. glyph: the sprite's if set, otherwise below.glyph
+    let glyph = sprite_cell.glyph.unwrap_or(below.glyph);
+    
+    // 2. fg_color: the sprite's if set, otherwise below.fg_color
+    let fg_color = sprite_cell.fg_color.unwrap_or(below.fg_color);
+
+    // 3. bg_color: the sprite's if set, otherwise below.bg_color
+    let bg_color = sprite_cell.bg_color.unwrap_or(below.bg_color);
+
+    // 4. build the new cell with Cell::new(...)
+    Cell::new(glyph, fg_color, bg_color)
 }

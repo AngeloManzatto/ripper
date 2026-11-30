@@ -8,7 +8,6 @@ use crate::ripper::test_support::{
     EMPTY_ID, WALL_ID, base_content, empty, void, wall
 };
 
-
 //-----------------------------------------------------
 // Tests
 //-----------------------------------------------------

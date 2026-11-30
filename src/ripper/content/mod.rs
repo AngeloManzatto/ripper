@@ -15,8 +15,11 @@
 // Libraries
 //-----------------------------------------------------
 
+pub mod terrain;
+pub mod entity;
 pub mod store;
 pub mod table;
+pub mod sprite;
 
 #[cfg(test)]
 pub mod tests;

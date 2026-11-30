@@ -12,9 +12,10 @@ use crate::ripper::core::color::Color;
 use crate::ripper::core::grid::Grid;
 use crate::ripper::test_support::{base_content, empty, void, wall, EMPTY_ID, WALL_ID};
 
-use crate::ripper::render::paint::paint_level;
+use crate::ripper::render::paint::{paint_level, paint_cell};
 use crate::ripper::render::terminal::frame_to_text;
 use crate::ripper::world::level::Level;
+use crate::ripper::content::sprite::SpriteCell;
 
 //-----------------------------------------------------
 // Tests
@@ -120,4 +121,90 @@ fn a_painted_level_reads_back_as_the_layout_it_came_from() {
     let layout = "#####\n#...#\n#####";
     let level = Level::from_layout(layout, Arc::new(base_content())).unwrap();
     assert_eq!(frame_to_text(&paint_level(&level)), layout);
+}
+
+fn below() -> Cell {
+    Cell::new('#', Color::new(10, 20, 30), Color::new(40, 50, 60))
+}
+
+#[test]
+fn a_cell_that_sets_nothing_leaves_the_cell_below_unchanged() {
+    assert_eq!(paint_cell(&SpriteCell::default(), below()), below());
+}
+
+#[test]
+fn a_cell_that_sets_everything_replaces_everything() {
+    let sprite = SpriteCell {
+        glyph: Some('g'),
+        fg_color: Some(Color::new(1, 2, 3)),
+        bg_color: Some(Color::new(4, 5, 6)),
+    };
+
+    assert_eq!(
+        paint_cell(&sprite, below()),
+        Cell::new('g', Color::new(1, 2, 3), Color::new(4, 5, 6))
+    );
+}
+
+#[test]
+fn an_unset_background_keeps_the_ground() {
+    let goblin = SpriteCell {
+        glyph: Some('g'),
+        fg_color: Some(Color::new(110, 220, 110)),
+        ..SpriteCell::default()
+    };
+
+    assert_eq!(
+        paint_cell(&goblin, below()),
+        Cell::new('g', Color::new(110, 220, 110), Color::new(40, 50, 60))
+    );
+}
+
+#[test]
+fn a_solid_pixel_covers_the_glyph_below() {
+    let pixel = SpriteCell {
+        glyph: Some(' '),
+        bg_color: Some(Color::new(48, 96, 255)),
+        ..SpriteCell::default()
+    };
+
+    assert_eq!(
+        paint_cell(&pixel, below()),
+        Cell::new(' ', Color::new(10, 20, 30), Color::new(48, 96, 255))
+    );
+}
+
+#[test]
+fn only_a_foreground_tints_what_is_below() {
+    let ghost = SpriteCell {
+        fg_color: Some(Color::new(192, 192, 255)),
+        ..SpriteCell::default()
+    };
+
+    assert_eq!(
+        paint_cell(&ghost, below()),
+        Cell::new('#', Color::new(192, 192, 255), Color::new(40, 50, 60))
+    );
+}
+
+#[test]
+fn a_see_through_leaf_over_a_pixel_keeps_the_pixel_colour() {
+    let pixel = SpriteCell {
+        glyph: Some(' '),
+        bg_color: Some(Color::new(48, 96, 255)),
+        ..SpriteCell::default()
+    };
+    let leaf = SpriteCell {
+        glyph: Some('♣'),
+        fg_color: Some(Color::new(70, 200, 80)),
+        ..SpriteCell::default()
+    };
+
+    let with_pixel = paint_cell(&pixel, below());
+    let with_leaf = paint_cell(&leaf, with_pixel);
+
+    assert_eq!(
+        with_leaf,
+        Cell::new('♣', Color::new(70, 200, 80), Color::new(48, 96, 255))
+    );
 }

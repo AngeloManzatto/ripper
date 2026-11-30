@@ -3,34 +3,13 @@
 //-----------------------------------------------------
 
 use std::fs;
-use std::path::Path;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use super::error::PackError;
-use super::raw::{RawObject, RawPack, RawTerrain};
+use super::locate::locate_file_data;
+use super::pack::{DataFile, Pack, PackManifest};
 
 use serde::de::DeserializeOwned;
-
-//-----------------------------------------------------
-// Loaded Object
-//-----------------------------------------------------
-
-#[derive(Debug)]
-pub struct LoadedObject {
-    pub path: PathBuf,
-    pub terrain: RawTerrain,
-}
-
-//-----------------------------------------------------
-// Loaded Pack
-//-----------------------------------------------------
-
-#[derive(Debug)]
-pub struct LoadedPack {
-    pub dir: PathBuf,
-    pub raw: RawPack,
-    pub objects: Vec<LoadedObject>,
-}
 
 //-----------------------------------------------------
 // Sorted entries
@@ -63,9 +42,23 @@ pub fn sorted_entries(dir: &Path) -> Result<Vec<PathBuf>, PackError> {
         }
     }
 
-    // Sort paths 
+    // Sort paths
     paths.sort();
     Ok(paths)
+}
+
+//-----------------------------------------------------
+// Read text
+//-----------------------------------------------------
+
+fn read_text(path: &Path) -> Result<String, PackError> {
+    match fs::read_to_string(path) {
+        Ok(text) => Ok(text),
+        Err(error) => Err(PackError::new(
+            path.to_path_buf(),
+            format!("cannot read the file: {error}"),
+        )),
+    }
 }
 
 //-----------------------------------------------------
@@ -73,16 +66,7 @@ pub fn sorted_entries(dir: &Path) -> Result<Vec<PathBuf>, PackError> {
 //-----------------------------------------------------
 
 fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T, PackError> {
-
-    let text = match fs::read_to_string(path) {
-        Ok(text) => text,
-        Err(error) => {
-            return Err(PackError::new(
-                path.to_path_buf(),
-                format!("cannot read the file: {error}"),
-            ));
-        }
-    };
+    let text = read_text(path)?;
 
     match serde_json::from_str::<T>(&text) {
         Ok(value) => Ok(value),
@@ -94,26 +78,18 @@ fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T, PackError> {
 }
 
 //-----------------------------------------------------
-// Read Object
-//-----------------------------------------------------
-
-pub fn read_object(path: &Path) -> Result<RawObject, PackError> {
-    read_json(path)
-}
-
-//-----------------------------------------------------
 // Read Pack
 //-----------------------------------------------------
 
-pub fn read_pack(path: &Path) -> Result<RawPack, PackError> {
+pub fn read_pack(path: &Path) -> Result<PackManifest, PackError> {
     read_json(path)
 }
 
 //-----------------------------------------------------
-// Collect json files
+// Collect files
 //-----------------------------------------------------
 
-pub fn collect_json_files(
+pub fn collect_files(
     dir: &Path,
     found: &mut Vec<PathBuf>,
     errors: &mut Vec<PackError>,
@@ -128,28 +104,22 @@ pub fn collect_json_files(
 
     for path in entries {
         if path.is_dir() {
-            collect_json_files(&path, found, errors);
+            collect_files(&path, found, errors);
         } else {
-            let is_json = match path.extension() {
-                Some(extension) => extension == "json",
-                None => false,
-            };
-            if is_json {
-                found.push(path);
-            }
+            found.push(path);
         }
     }
 }
 
 //-----------------------------------------------------
-// Find json files
+// Find files
 //-----------------------------------------------------
 
-pub fn find_json_files(dir: &Path) -> Result<Vec<PathBuf>, Vec<PackError>> {
+pub fn find_files(dir: &Path) -> Result<Vec<PathBuf>, Vec<PackError>> {
     let mut found = Vec::new();
     let mut errors = Vec::new();
 
-    collect_json_files(dir, &mut found, &mut errors);
+    collect_files(dir, &mut found, &mut errors);
 
     if errors.is_empty() {
         Ok(found)
@@ -162,7 +132,18 @@ pub fn find_json_files(dir: &Path) -> Result<Vec<PathBuf>, Vec<PackError>> {
 // Load pack
 //-----------------------------------------------------
 
-pub fn load_pack(dir: &Path) -> Result<LoadedPack, Vec<PackError>> {
+pub fn load_pack(dir: &Path) -> Result<Pack, Vec<PackError>> {
+
+    // The pack's name is its folder's name
+    let name = match dir.file_name().and_then(|folder| folder.to_str()) {
+        Some(name) => String::from(name),
+        None => {
+            return Err(vec![PackError::new(
+                dir.to_path_buf(),
+                String::from("the pack folder name is not valid text"),
+            )]);
+        }
+    };
 
     // Pack json file
     let pack_path = dir.join("pack.json");
@@ -177,56 +158,75 @@ pub fn load_pack(dir: &Path) -> Result<LoadedPack, Vec<PackError>> {
 
     let mut errors = Vec::new();
 
-    // Load raw pack json file
-    let raw = match read_pack(&pack_path) {
-        Ok(raw) => Some(raw),
+    // Load the pack.json manifest
+    let manifest = match read_pack(&pack_path) {
+        Ok(manifest) => Some(manifest),
         Err(error) => {
             errors.push(error);
             None
         }
     };
 
-    // Get all files inside base directory
-    let files = match find_json_files(dir) {
-        Ok(files) => files,
+    // Get every path inside the pack folder
+    let paths = match find_files(dir) {
+        Ok(paths) => paths,
         Err(found_errors) => {
             errors.extend(found_errors);
             Vec::new()
         }
     };
 
-    let mut objects = Vec::new();
+    let mut data_files = Vec::new();
 
-    for path in files {
+    for path in paths {
 
         // Ignore base pack.json
         if path == pack_path {
             continue;
         }
 
-        match read_object(&path) {
-            Ok(RawObject::Terrain(terrain)) => objects.push(LoadedObject { path, terrain }),
-            Err(error) => errors.push(error),
-        }
+        // Where the file sits inside its pack: terrain/ground/rock.json
+        let relative = match path.strip_prefix(dir) {
+            Ok(relative) => relative,
+            Err(_) => {
+                errors.push(PackError::new(
+                    path.clone(),
+                    String::from("the file is not inside its pack folder"),
+                ));
+                continue;
+            }
+        };
+
+        // Kind and name come from the path. The file is not opened here:
+        // the handler of its kind does that.
+        let location = match locate_file_data(relative) {
+            Ok(location) => location,
+            Err(message) => {
+                errors.push(PackError::new(path.clone(), message));
+                continue;
+            }
+        };
+
+        data_files.push(DataFile { path, location });
     }
 
-    let raw = match raw {
-        Some(raw) => raw,
+    let manifest = match manifest {
+        Some(manifest) => manifest,
         None => return Err(errors),
     };
-    
+
     if !errors.is_empty() {
         return Err(errors);
     }
 
-    Ok(LoadedPack { dir: dir.to_path_buf(), raw, objects })
+    Ok(Pack { dir: dir.to_path_buf(), name, manifest, data_files })
 }
 
 //-----------------------------------------------------
 // Load all packs
 //-----------------------------------------------------
 
-pub fn load_all_packs(root: &Path) -> Result<Vec<LoadedPack>, Vec<PackError>> {
+pub fn load_all_packs(root: &Path) -> Result<Vec<Pack>, Vec<PackError>> {
     let entries = match sorted_entries(root) {
         Ok(entries) => entries,
         Err(error) => return Err(vec![error]),

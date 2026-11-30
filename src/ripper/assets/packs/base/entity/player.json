@@ -1,0 +1,17 @@
+{
+  "render": {
+    "layer": 1,
+    "palette": {
+      "s": "#f0c8a0",
+      "b": "#3a6fd8"
+    },
+    "rows": [
+      "ss",
+      "bb"
+    ]
+  },
+  "collision": [
+    "xx",
+    "xx"
+  ]
+}

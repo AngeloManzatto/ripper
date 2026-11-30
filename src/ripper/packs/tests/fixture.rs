@@ -4,66 +4,54 @@
 
 use std::path::PathBuf;
 
-use super::super::raw::{RawPack, RawTerrain};
-use super::super::read::{LoadedObject, LoadedPack};
+use super::super::pack::{DataFile, DataLocation, Kind, Pack, PackManifest};
 
 //-----------------------------------------------------
-// JSON files
+// JSON files: packs
 //-----------------------------------------------------
 
-pub const WALL: &str = r##"{"category":"terrain","id":"base:wall","glyph":"#","fg_color":"#c8c8c8","bg_color":"#303030","walkable":false,"transparent":false}"##;
-pub const EMPTY: &str = r##"{"category":"terrain","id":"base:empty","glyph":".","fg_color":"#404040","bg_color":"#101010","walkable":true,"transparent":true}"##;
-pub const SNOW: &str = r##"{"category":"terrain","id":"ice:snow","glyph":"*","fg_color":"#ffffff","bg_color":"#a0b8d0","walkable":true,"transparent":true}"##;
-
-pub const BASE: &str = r#"{"name":"base","version":"0.1.0"}"#;
-pub const ICE: &str = r#"{"name":"ice","version":"0.1.0","depends_on":["base"]}"#;
-
-pub const PACK : &str = r#"{"name":"base","version":"0.1.0"}"#;
+pub const BASE: &str = r#"{"version":"0.1.0"}"#;
+pub const ICE: &str = r#"{"version":"0.1.0","depends_on":["base"]}"#;
 
 //-----------------------------------------------------
 // Packs
 //-----------------------------------------------------
 
-pub fn pack(name: &str) -> LoadedPack {
-    LoadedPack {
+pub fn pack(name: &str) -> Pack {
+    Pack {
         dir: PathBuf::from("packs").join(name),
-        raw: RawPack {
+        name: String::from(name),
+        manifest: PackManifest {
             format_version: None,
-            name: String::from(name),
             version: String::from("0.1.0"),
             description: None,
             depends_on: Vec::new(),
         },
-        objects: Vec::new(),
+        data_files: Vec::new(),
     }
 }
 
-pub fn pack_with(name: &str, objects: Vec<LoadedObject>) -> LoadedPack {
+pub fn pack_with(name: &str, files: Vec<DataFile>) -> Pack {
     let mut pack = pack(name);
-    pack.objects = objects;
+    pack.data_files = files;
     pack
 }
 
 //-----------------------------------------------------
-// Objects
+// Data files
 //-----------------------------------------------------
 
-pub fn object(id: &str, glyph: Option<&str>, file: &str) -> LoadedObject {
-    LoadedObject {
+pub fn data_file(kind: Kind, name: &str, file: &str) -> DataFile {
+    DataFile {
         path: PathBuf::from(file),
-        terrain: RawTerrain {
-            format_version: None,
-            id: String::from(id),
-            description: None,
-            glyph: glyph.map(String::from),
-            fg_color: String::from("#ffffff"),
-            bg_color: String::from("#000000"),
-            walkable: true,
-            transparent: true,
-        },
+        location: DataLocation { kind, name: String::from(name) },
     }
 }
 
-pub fn plain_object(id: &str, glyph: Option<&str>) -> LoadedObject {
-    object(id, glyph, "any.json")
+pub fn terrain_file(name: &str, file: &str) -> DataFile {
+    data_file(Kind::Terrain, name, file)
+}
+
+pub fn entity_file(name: &str, file: &str) -> DataFile {
+    data_file(Kind::Entity, name, file)
 }

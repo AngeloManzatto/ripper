@@ -1,0 +1,14 @@
+{
+  "render": {
+    "layer": 1,
+    "palette": {
+      "g": { "glyph": "g", "fg_color": "#6edc6e" }
+    },
+    "rows": [
+      "g"
+    ]
+  },
+  "collision": [
+    "x"
+  ]
+}
