@@ -2,10 +2,10 @@
 // Imports
 //-----------------------------------------------------
 
-use pyo3::prelude::*;
-use crate::grid_world::world::state::WorldConfig;
 use crate::grid_world::layout::generate::GenerationConfig;
 use crate::grid_world::layout::mutate::MutationConfig;
+use crate::grid_world::world::state::WorldConfig;
+use pyo3::prelude::*;
 
 //-----------------------------------------------------
 // World Config Getters / Setters
@@ -32,22 +32,23 @@ pub struct PyWorldConfig {
 impl PyWorldConfig {
     #[new]
     #[pyo3(signature = (
-        max_tick=100, 
-        player_perception_range=5, 
-        enemy_perception_range=5, 
+        max_tick=100,
+        player_perception_range=5,
+        enemy_perception_range=5,
         min_player_goal_distance=0
     ))]
     fn new(
-        max_tick: u32, 
-        player_perception_range: usize, 
-        enemy_perception_range: usize, 
-        min_player_goal_distance: usize
+        max_tick: u32,
+        player_perception_range: usize,
+        enemy_perception_range: usize,
+        min_player_goal_distance: usize,
     ) -> Self {
-        PyWorldConfig { 
-            max_tick, 
-            player_perception_range, 
-            enemy_perception_range, 
-            min_player_goal_distance }
+        PyWorldConfig {
+            max_tick,
+            player_perception_range,
+            enemy_perception_range,
+            min_player_goal_distance,
+        }
     }
 }
 
@@ -130,8 +131,11 @@ impl PyGenerationConfig {
         seed: Option<u64>,
     ) -> Self {
         PyGenerationConfig {
-            width, height, wall_density,
-            num_enemies, num_traps,
+            width,
+            height,
+            wall_density,
+            num_enemies,
+            num_traps,
             min_player_goal_distance,
             seed,
         }
@@ -246,10 +250,18 @@ impl PyMutationConfig {
         seed: Option<u64>,
     ) -> Self {
         PyMutationConfig {
-            n_wall_mutations, max_wall_density,
-            max_enemies, enemy_add_weight, enemy_remove_weight, enemy_nothing_weight,
-            max_traps, trap_add_weight, trap_remove_weight, trap_nothing_weight,
-            n_repositions, min_player_goal_distance,
+            n_wall_mutations,
+            max_wall_density,
+            max_enemies,
+            enemy_add_weight,
+            enemy_remove_weight,
+            enemy_nothing_weight,
+            max_traps,
+            trap_add_weight,
+            trap_remove_weight,
+            trap_nothing_weight,
+            n_repositions,
+            min_player_goal_distance,
             seed,
         }
     }

@@ -4,13 +4,8 @@
 
 use std::path::{Path, PathBuf};
 
-use super::super::check::{
-    check_color,
-    check_format_version,
-    check_glyph,
-    check_name_characters,
-};
 use super::super::SUPPORTED_FORMAT_VERSION;
+use super::super::check::{check_color, check_format_version, check_glyph, check_name_characters};
 
 //-----------------------------------------------------
 // Check format version
@@ -29,7 +24,11 @@ fn no_format_version_is_fine() {
 fn the_supported_format_version_is_fine() {
     let mut errors = Vec::new();
 
-    check_format_version(Some(SUPPORTED_FORMAT_VERSION), Path::new("pack.json"), &mut errors);
+    check_format_version(
+        Some(SUPPORTED_FORMAT_VERSION),
+        Path::new("pack.json"),
+        &mut errors,
+    );
 
     assert!(errors.is_empty());
 }
@@ -38,7 +37,11 @@ fn the_supported_format_version_is_fine() {
 fn another_format_version_is_an_error_that_shows_it_and_names_the_file() {
     let mut errors = Vec::new();
 
-    check_format_version(Some(SUPPORTED_FORMAT_VERSION + 1), Path::new("pack.json"), &mut errors);
+    check_format_version(
+        Some(SUPPORTED_FORMAT_VERSION + 1),
+        Path::new("pack.json"),
+        &mut errors,
+    );
 
     assert_eq!(errors.len(), 1);
     assert_eq!(errors[0].path, PathBuf::from("pack.json"));
@@ -134,9 +137,21 @@ fn no_glyph_is_fine() {
 fn one_visible_character_is_accepted() {
     let mut errors = Vec::new();
 
-    check_glyph(&Some(String::from("#")), Path::new("wall.json"), &mut errors);
-    check_glyph(&Some(String::from("é")), Path::new("wall.json"), &mut errors);
-    check_glyph(&Some(String::from("😀")), Path::new("wall.json"), &mut errors);
+    check_glyph(
+        &Some(String::from("#")),
+        Path::new("wall.json"),
+        &mut errors,
+    );
+    check_glyph(
+        &Some(String::from("é")),
+        Path::new("wall.json"),
+        &mut errors,
+    );
+    check_glyph(
+        &Some(String::from("😀")),
+        Path::new("wall.json"),
+        &mut errors,
+    );
 
     assert!(errors.is_empty());
 }
@@ -154,7 +169,11 @@ fn an_empty_glyph_is_an_error() {
 fn two_characters_are_an_error() {
     let mut errors = Vec::new();
 
-    check_glyph(&Some(String::from("ab")), Path::new("wall.json"), &mut errors);
+    check_glyph(
+        &Some(String::from("ab")),
+        Path::new("wall.json"),
+        &mut errors,
+    );
 
     assert_eq!(errors.len(), 1);
 }
@@ -163,9 +182,21 @@ fn two_characters_are_an_error() {
 fn a_space_a_tab_and_a_newline_are_errors() {
     let mut errors = Vec::new();
 
-    check_glyph(&Some(String::from(" ")), Path::new("wall.json"), &mut errors);
-    check_glyph(&Some(String::from("\t")), Path::new("wall.json"), &mut errors);
-    check_glyph(&Some(String::from("\n")), Path::new("wall.json"), &mut errors);
+    check_glyph(
+        &Some(String::from(" ")),
+        Path::new("wall.json"),
+        &mut errors,
+    );
+    check_glyph(
+        &Some(String::from("\t")),
+        Path::new("wall.json"),
+        &mut errors,
+    );
+    check_glyph(
+        &Some(String::from("\n")),
+        Path::new("wall.json"),
+        &mut errors,
+    );
 
     assert_eq!(errors.len(), 3);
 }
@@ -174,7 +205,11 @@ fn a_space_a_tab_and_a_newline_are_errors() {
 fn a_bad_glyph_is_an_error_that_names_the_file() {
     let mut errors = Vec::new();
 
-    check_glyph(&Some(String::from("ab")), Path::new("terrain/wall.json"), &mut errors);
+    check_glyph(
+        &Some(String::from("ab")),
+        Path::new("terrain/wall.json"),
+        &mut errors,
+    );
 
     assert_eq!(errors[0].path, PathBuf::from("terrain/wall.json"));
     assert!(errors[0].message.contains("glyph"));
@@ -233,7 +268,12 @@ fn an_empty_color_is_an_error() {
 fn a_bad_color_is_an_error_that_names_the_field_the_value_and_the_file() {
     let mut errors = Vec::new();
 
-    check_color("bg_color", "red", Path::new("terrain/wall.json"), &mut errors);
+    check_color(
+        "bg_color",
+        "red",
+        Path::new("terrain/wall.json"),
+        &mut errors,
+    );
 
     assert_eq!(errors[0].path, PathBuf::from("terrain/wall.json"));
     assert!(errors[0].message.contains("bg_color"));

@@ -37,12 +37,12 @@ impl Kind {
                 return Some(kind);
             }
         }
-        None
+        Kind::ALL.into_iter().find(|&kind| kind.folder() == name)
     }
 }
 
 //-----------------------------------------------------
-// Data Location 
+// Data Location
 //-----------------------------------------------------
 
 #[derive(Debug, PartialEq, Eq)]

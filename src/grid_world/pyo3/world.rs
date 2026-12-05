@@ -2,15 +2,15 @@
 // Imports
 //-----------------------------------------------------
 
-use std::collections::HashMap;
 use pyo3::prelude::*;
 use rand::SeedableRng;
 use rand::rngs::StdRng;
+use std::collections::HashMap;
 
-use crate::grid_world::world::state::World;
+use crate::grid_world::pyo3::action::PyAction;
 use crate::grid_world::pyo3::config::PyWorldConfig;
 use crate::grid_world::pyo3::observation::PyTimeStep;
-use crate::grid_world::pyo3::action::PyAction;
+use crate::grid_world::world::state::World;
 
 //-----------------------------------------------------
 // PyWorld

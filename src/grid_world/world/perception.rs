@@ -4,8 +4,8 @@
 
 use std::collections::HashSet;
 
-use crate::grid_world::world::state::World;
 use crate::grid_world::entity::{EntityKind, TileKind};
+use crate::grid_world::world::state::World;
 
 //-----------------------------------------------------
 // Perception
@@ -141,15 +141,19 @@ impl World {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PerceivedCell {
-    Visible { terrain: TileKind, occupant: Option<EntityKind> },
-    Remembered { terrain: TileKind },  // discovered, not currently visible
-    Unknown,                            // never discovered
+    Visible {
+        terrain: TileKind,
+        occupant: Option<EntityKind>,
+    },
+    Remembered {
+        terrain: TileKind,
+    }, // discovered, not currently visible
+    Unknown, // never discovered
 }
 
 impl World {
-
     pub fn update_all_discovered(&mut self) {
-        let ids: Vec<u32> = self.ecs.ids().collect();   // collect first: avoids borrowing self.ecs while mutating
+        let ids: Vec<u32> = self.ecs.ids().collect(); // collect first: avoids borrowing self.ecs while mutating
         for id in ids {
             let pos = self.ecs.position_of(id);
             let range = self.ecs.perception_of(id);
@@ -157,8 +161,7 @@ impl World {
         }
     }
 
-    pub fn perceived_grid(&self, id: u32) -> Vec<Vec<PerceivedCell>> 
-    {
+    pub fn perceived_grid(&self, id: u32) -> Vec<Vec<PerceivedCell>> {
         // Get entity position
         let pos = self.ecs.position_of(id);
 
@@ -169,10 +172,12 @@ impl World {
         let discovered = self.ecs.discovered_of(id);
 
         // Get entity visible cells from current position
-        let visible_cells: HashSet<_> = self.get_visible_cells(pos, perception_range)
-                                                            .into_iter().collect();
+        let visible_cells: HashSet<_> = self
+            .get_visible_cells(pos, perception_range)
+            .into_iter()
+            .collect();
 
-        // Get entities positions for checking visibility                                                
+        // Get entities positions for checking visibility
         let entity_at = self.ecs.entities_at();
 
         // Build perception grid
@@ -180,17 +185,21 @@ impl World {
 
         for row in 0..self.height {
             for col in 0..self.width {
-
                 let cell = (row, col);
 
                 grid[row][col] = if visible_cells.contains(&cell) {
+                    let occupant = entity_at
+                        .get(&cell)
+                        .map(|&entity_id| self.ecs.kind_of(entity_id));
 
-                    let occupant = entity_at.get(&cell)
-                                                                .map(|&entity_id| self.ecs.kind_of(entity_id));
-
-                    PerceivedCell::Visible { terrain: self.grid[row][col], occupant }
+                    PerceivedCell::Visible {
+                        terrain: self.grid[row][col],
+                        occupant,
+                    }
                 } else if discovered.contains(&cell) {
-                    PerceivedCell::Remembered { terrain: self.grid[row][col] }
+                    PerceivedCell::Remembered {
+                        terrain: self.grid[row][col],
+                    }
                 } else {
                     PerceivedCell::Unknown
                 };

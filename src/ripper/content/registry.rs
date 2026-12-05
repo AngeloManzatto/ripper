@@ -1,0 +1,115 @@
+//-----------------------------------------------------
+// Libraries
+//-----------------------------------------------------
+
+use super::defs::entity::EntityDef;
+use super::defs::terrain::TerrainDef;
+use super::ids::{Id, MAX_DEFS_PER_KIND};
+use super::table::{Named, Table};
+
+//-----------------------------------------------------
+// Registered
+//-----------------------------------------------------
+
+/// A kind of definition that a registry keeps a table of.
+///
+/// Implementing this for a def type is what makes the registry's generic
+/// methods (`table`, `get`, `id_of`) work for it.
+pub trait Registered: Named + Sized {
+    /// What the kind is called in messages.
+    const NAME: &'static str;
+
+    /// The table of this kind inside a registry.
+    fn table_in(registry: &Registry) -> &Table<Self>;
+}
+
+impl Registered for TerrainDef {
+    const NAME: &'static str = "terrain";
+
+    fn table_in(registry: &Registry) -> &Table<TerrainDef> {
+        &registry.terrains
+    }
+}
+
+impl Registered for EntityDef {
+    const NAME: &'static str = "entity";
+
+    fn table_in(registry: &Registry) -> &Table<EntityDef> {
+        &registry.entities
+    }
+}
+
+//-----------------------------------------------------
+// Registry Defs
+//-----------------------------------------------------
+
+/// Everything the loader hands to `Registry::new`, one list per kind.
+/// A kind left out stays empty, thanks to `Default`.
+#[derive(Debug, Default)]
+pub struct RegistryDefs {
+    pub terrains: Vec<TerrainDef>,
+    pub entities: Vec<EntityDef>,
+}
+
+//-----------------------------------------------------
+// Registry
+//-----------------------------------------------------
+
+/// All the definitions the game knows about, one table per kind.
+///
+/// Built once and never changed. It only holds definitions and answers
+/// lookups by id or by name, the same way for every kind.
+#[derive(Debug)]
+pub struct Registry {
+    terrains: Table<TerrainDef>,
+    entities: Table<EntityDef>,
+}
+
+impl Registry {
+    /// Builds the registry from one list of definitions per kind.
+    ///
+    /// Panics if a kind has more definitions than an id can reach, or if two
+    /// definitions of a kind share a name. The loader reports both as errors
+    /// before it gets here.
+    pub fn new(defs: RegistryDefs) -> Registry {
+        Registry {
+            terrains: build_table(defs.terrains),
+            entities: build_table(defs.entities),
+        }
+    }
+
+    /// The table of one kind.
+    pub fn table<D: Registered>(&self) -> &Table<D> {
+        D::table_in(self)
+    }
+
+    /// The definition with this id.
+    ///
+    /// Panics if the id does not belong to this registry.
+    pub fn get<D: Registered>(&self, id: Id<D>) -> &D {
+        D::table_in(self)
+            .get(id.position())
+            .unwrap_or_else(|| panic!("{} id out of range", D::NAME))
+    }
+
+    /// The id of the definition with this name, if there is one.
+    pub fn id_of<D: Registered>(&self, name: &str) -> Option<Id<D>> {
+        D::table_in(self).position_of(name).map(Id::from_position)
+    }
+}
+
+//-----------------------------------------------------
+// Build table
+//-----------------------------------------------------
+
+/// Builds the table of one kind, refusing more definitions than an id can reach.
+fn build_table<D: Registered>(defs: Vec<D>) -> Table<D> {
+    assert!(
+        defs.len() <= MAX_DEFS_PER_KIND,
+        "too many {} definitions: {} (at most {})",
+        D::NAME,
+        defs.len(),
+        MAX_DEFS_PER_KIND
+    );
+    Table::new(defs)
+}

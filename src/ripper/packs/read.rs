@@ -5,23 +5,22 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::error::PackError;
 use super::locate::locate_file_data;
 use super::pack::{DataFile, Pack, PackManifest};
 
-use serde::de::DeserializeOwned;
+use crate::ripper::core::error::FileError;
+use crate::ripper::core::file::read_json;
 
 //-----------------------------------------------------
 // Sorted entries
 //-----------------------------------------------------
 
-pub fn sorted_entries(dir: &Path) -> Result<Vec<PathBuf>, PackError> {
-
+pub fn sorted_entries(dir: &Path) -> Result<Vec<PathBuf>, FileError> {
     // Directory folder
     let read = match fs::read_dir(dir) {
         Ok(read) => read,
         Err(error) => {
-            return Err(PackError::new(
+            return Err(FileError::new(
                 dir.to_path_buf(),
                 format!("cannot read the folder: {error}"),
             ));
@@ -34,7 +33,7 @@ pub fn sorted_entries(dir: &Path) -> Result<Vec<PathBuf>, PackError> {
         match entry {
             Ok(entry) => paths.push(entry.path()),
             Err(error) => {
-                return Err(PackError::new(
+                return Err(FileError::new(
                     dir.to_path_buf(),
                     format!("cannot read a folder entry: {error}"),
                 ));
@@ -48,40 +47,10 @@ pub fn sorted_entries(dir: &Path) -> Result<Vec<PathBuf>, PackError> {
 }
 
 //-----------------------------------------------------
-// Read text
-//-----------------------------------------------------
-
-fn read_text(path: &Path) -> Result<String, PackError> {
-    match fs::read_to_string(path) {
-        Ok(text) => Ok(text),
-        Err(error) => Err(PackError::new(
-            path.to_path_buf(),
-            format!("cannot read the file: {error}"),
-        )),
-    }
-}
-
-//-----------------------------------------------------
-// Read Json
-//-----------------------------------------------------
-
-fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T, PackError> {
-    let text = read_text(path)?;
-
-    match serde_json::from_str::<T>(&text) {
-        Ok(value) => Ok(value),
-        Err(error) => Err(PackError::new(
-            path.to_path_buf(),
-            format!("invalid definition: {error}"),
-        )),
-    }
-}
-
-//-----------------------------------------------------
 // Read Pack
 //-----------------------------------------------------
 
-pub fn read_pack(path: &Path) -> Result<PackManifest, PackError> {
+pub fn read_pack(path: &Path) -> Result<PackManifest, FileError> {
     read_json(path)
 }
 
@@ -89,11 +58,7 @@ pub fn read_pack(path: &Path) -> Result<PackManifest, PackError> {
 // Collect files
 //-----------------------------------------------------
 
-pub fn collect_files(
-    dir: &Path,
-    found: &mut Vec<PathBuf>,
-    errors: &mut Vec<PackError>,
-) {
+pub fn collect_files(dir: &Path, found: &mut Vec<PathBuf>, errors: &mut Vec<FileError>) {
     let entries = match sorted_entries(dir) {
         Ok(entries) => entries,
         Err(error) => {
@@ -115,7 +80,7 @@ pub fn collect_files(
 // Find files
 //-----------------------------------------------------
 
-pub fn find_files(dir: &Path) -> Result<Vec<PathBuf>, Vec<PackError>> {
+pub fn find_files(dir: &Path) -> Result<Vec<PathBuf>, Vec<FileError>> {
     let mut found = Vec::new();
     let mut errors = Vec::new();
 
@@ -132,13 +97,12 @@ pub fn find_files(dir: &Path) -> Result<Vec<PathBuf>, Vec<PackError>> {
 // Load pack
 //-----------------------------------------------------
 
-pub fn load_pack(dir: &Path) -> Result<Pack, Vec<PackError>> {
-
+pub fn load_pack(dir: &Path) -> Result<Pack, Vec<FileError>> {
     // The pack's name is its folder's name
     let name = match dir.file_name().and_then(|folder| folder.to_str()) {
         Some(name) => String::from(name),
         None => {
-            return Err(vec![PackError::new(
+            return Err(vec![FileError::new(
                 dir.to_path_buf(),
                 String::from("the pack folder name is not valid text"),
             )]);
@@ -150,7 +114,7 @@ pub fn load_pack(dir: &Path) -> Result<Pack, Vec<PackError>> {
 
     // Check if file exists
     if !pack_path.is_file() {
-        return Err(vec![PackError::new(
+        return Err(vec![FileError::new(
             dir.to_path_buf(),
             String::from("the pack folder has no pack.json"),
         )]);
@@ -179,7 +143,6 @@ pub fn load_pack(dir: &Path) -> Result<Pack, Vec<PackError>> {
     let mut data_files = Vec::new();
 
     for path in paths {
-
         // Ignore base pack.json
         if path == pack_path {
             continue;
@@ -189,7 +152,7 @@ pub fn load_pack(dir: &Path) -> Result<Pack, Vec<PackError>> {
         let relative = match path.strip_prefix(dir) {
             Ok(relative) => relative,
             Err(_) => {
-                errors.push(PackError::new(
+                errors.push(FileError::new(
                     path.clone(),
                     String::from("the file is not inside its pack folder"),
                 ));
@@ -202,7 +165,7 @@ pub fn load_pack(dir: &Path) -> Result<Pack, Vec<PackError>> {
         let location = match locate_file_data(relative) {
             Ok(location) => location,
             Err(message) => {
-                errors.push(PackError::new(path.clone(), message));
+                errors.push(FileError::new(path.clone(), message));
                 continue;
             }
         };
@@ -219,14 +182,19 @@ pub fn load_pack(dir: &Path) -> Result<Pack, Vec<PackError>> {
         return Err(errors);
     }
 
-    Ok(Pack { dir: dir.to_path_buf(), name, manifest, data_files })
+    Ok(Pack {
+        dir: dir.to_path_buf(),
+        name,
+        manifest,
+        data_files,
+    })
 }
 
 //-----------------------------------------------------
 // Load all packs
 //-----------------------------------------------------
 
-pub fn load_all_packs(root: &Path) -> Result<Vec<Pack>, Vec<PackError>> {
+pub fn load_all_packs(root: &Path) -> Result<Vec<Pack>, Vec<FileError>> {
     let entries = match sorted_entries(root) {
         Ok(entries) => entries,
         Err(error) => return Err(vec![error]),

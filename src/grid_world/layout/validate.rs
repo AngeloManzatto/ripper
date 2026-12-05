@@ -3,7 +3,7 @@
 //-----------------------------------------------------
 
 use crate::grid_world::layout;
-use crate::grid_world::pathfinding::{geometry,bfs};
+use crate::grid_world::pathfinding::{bfs, geometry};
 
 //-----------------------------------------------------
 // Is layout reachable
@@ -29,7 +29,6 @@ pub fn is_layout_reachable(layout: &str) -> bool {
 //-----------------------------------------------------
 
 pub fn is_player_far_from_goal(layout: &str, min_distance: usize) -> bool {
-
     let grid = layout::parsers::layout_to_grid(layout);
 
     let start = match layout::parsers::find_char(&grid, 'P') {
@@ -40,7 +39,6 @@ pub fn is_player_far_from_goal(layout: &str, min_distance: usize) -> bool {
         Some(pos) => pos,
         None => return false,
     };
- 
-    geometry::manhattan_distance(start, target) >= min_distance as i32
 
+    geometry::manhattan_distance(start, target) >= min_distance as i32
 }

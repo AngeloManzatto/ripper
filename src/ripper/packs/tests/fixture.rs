@@ -44,7 +44,10 @@ pub fn pack_with(name: &str, files: Vec<DataFile>) -> Pack {
 pub fn data_file(kind: Kind, name: &str, file: &str) -> DataFile {
     DataFile {
         path: PathBuf::from(file),
-        location: DataLocation { kind, name: String::from(name) },
+        location: DataLocation {
+            kind,
+            name: String::from(name),
+        },
     }
 }
 

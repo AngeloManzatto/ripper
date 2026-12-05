@@ -55,7 +55,6 @@ pub struct World {
 
 impl World {
     pub fn reset(&mut self) -> TimeStep {
-
         // Rebuild world from layout
         *self = World::from_layout(&self.layout, &self.config);
 
@@ -69,8 +68,7 @@ impl World {
         };
     }
 
-    pub fn reset_with_reposition(&mut self, rng: &mut impl Rng) -> TimeStep 
-    {
+    pub fn reset_with_reposition(&mut self, rng: &mut impl Rng) -> TimeStep {
         // Reset world
         self.reset();
 
@@ -86,7 +84,6 @@ impl World {
             truncated: false,
         };
     }
-
 }
 
 //-----------------------------------------------------
@@ -118,7 +115,6 @@ fn is_swap(
 //-----------------------------------------------------
 
 impl World {
-
     pub fn step(&mut self, actions: HashMap<u32, Action>, rng: &mut impl Rng) -> TimeStep {
         // Game Over
         if self.done {
@@ -195,7 +191,12 @@ impl World {
         let player_after = self.ecs.position_of(player_id);
 
         let swapped = self.ecs.enemy_ids().into_iter().any(|enemy_id| {
-            is_swap(player_before, player_after, before[&enemy_id], self.ecs.position_of(enemy_id))
+            is_swap(
+                player_before,
+                player_after,
+                before[&enemy_id],
+                self.ecs.position_of(enemy_id),
+            )
         });
 
         if swapped {
@@ -245,20 +246,17 @@ impl World {
         self.remove_dead();
 
         TimeStep {
-            observation: observation,
+            observation,
             terminated,
             truncated: false,
         }
     }
 
-    pub fn remove_dead(&mut self)
-    {
-        for enemy_id in self.ecs.enemy_ids(){
-
+    pub fn remove_dead(&mut self) {
+        for enemy_id in self.ecs.enemy_ids() {
             if self.ecs.status_of(enemy_id) != EntityStatus::Alive {
                 self.ecs.despawn(enemy_id);
             }
         }
     }
-
 }

@@ -9,12 +9,7 @@ use super::fixture::BASE;
 
 use super::super::pack::Kind;
 use super::super::read::{
-    collect_files,
-    find_files,
-    load_all_packs,
-    load_pack,
-    read_pack,
-    sorted_entries,
+    collect_files, find_files, load_all_packs, load_pack, read_pack, sorted_entries,
 };
 
 //-----------------------------------------------------
@@ -59,7 +54,10 @@ fn entries_come_back_sorted_by_name() {
 
     let paths = sorted_entries(&dir).unwrap();
 
-    assert_eq!(paths, vec![dir.join("a.json"), dir.join("b.json"), dir.join("c.json")]);
+    assert_eq!(
+        paths,
+        vec![dir.join("a.json"), dir.join("b.json"), dir.join("c.json")]
+    );
 }
 
 #[test]
@@ -224,7 +222,10 @@ fn a_pack_folder_is_loaded_with_its_files() {
     assert_eq!(pack.manifest.version, "0.1.0");
     assert_eq!(pack.data_files.len(), 2);
 
-    assert_eq!(pack.data_files[0].path, dir.join("terrain").join("empty.json"));
+    assert_eq!(
+        pack.data_files[0].path,
+        dir.join("terrain").join("empty.json")
+    );
     assert_eq!(pack.data_files[0].location.kind, Kind::Terrain);
     assert_eq!(pack.data_files[0].location.name, "empty");
 

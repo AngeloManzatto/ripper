@@ -1,33 +1,33 @@
 //-----------------------------------------------------
-// libraries
+// Libraries
 //-----------------------------------------------------
 
 use std::sync::Arc;
 
-use crate::ripper::content::store::{Content, TerrainId};
+use crate::ripper::content::Registry;
+use crate::ripper::content::ids::TerrainId;
 use crate::ripper::core::grid::Grid;
 
-use super::layout::{parse_layout, LayoutError};
+use super::layout::{LayoutError, parse_layout};
 
 //-----------------------------------------------------
-// libraries
+// Level
 //-----------------------------------------------------
 
 #[derive(Debug)]
 pub struct Level {
-    content: Arc<Content>,
+    registry: Arc<Registry>,
     terrain: Grid<TerrainId>,
 }
 
 impl Level {
-    
-    pub fn from_layout(text: &str, content: Arc<Content>) -> Result<Level, Vec<LayoutError>> {
-        let terrain = parse_layout(text, &content)?;
-        Ok(Level { content, terrain })
+    pub fn from_layout(text: &str, registry: Arc<Registry>) -> Result<Level, Vec<LayoutError>> {
+        let terrain = parse_layout(text, &registry)?;
+        Ok(Level { registry, terrain })
     }
 
-    pub fn content(&self) -> &Content {
-        &self.content
+    pub fn registry(&self) -> &Registry {
+        &self.registry
     }
 
     pub fn terrain(&self) -> &Grid<TerrainId> {

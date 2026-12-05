@@ -5,8 +5,8 @@
 use std::fs;
 use std::path::PathBuf;
 
-use super::fixture::BASE;
 use super::super::load::load;
+use super::fixture::BASE;
 
 //-----------------------------------------------------
 // Helpers
@@ -89,7 +89,11 @@ fn a_validation_error_is_returned() {
 #[test]
 fn a_missing_dependency_is_returned() {
     let root = fresh_temp_dir("ripper_load_missing_dependency");
-    write_pack(&root, "ice", r#"{"version":"0.1.0","depends_on":["ghost"]}"#);
+    write_pack(
+        &root,
+        "ice",
+        r#"{"version":"0.1.0","depends_on":["ghost"]}"#,
+    );
 
     let errors = load(&root).unwrap_err();
 
@@ -101,7 +105,11 @@ fn a_missing_dependency_is_returned() {
 fn every_validation_error_is_reported_together() {
     let root = fresh_temp_dir("ripper_load_many_errors");
     write_pack(&root, "Bad", BASE);
-    write_pack(&root, "ice", r#"{"version":"0.1.0","depends_on":["ghost"]}"#);
+    write_pack(
+        &root,
+        "ice",
+        r#"{"version":"0.1.0","depends_on":["ghost"]}"#,
+    );
 
     let errors = load(&root).unwrap_err();
 

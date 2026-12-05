@@ -2,15 +2,14 @@
 // Libraries
 //-----------------------------------------------------
 
+use super::pack::{DataLocation, Kind};
 use std::path::Path;
-use super::pack::{Kind, DataLocation};
 
 //-----------------------------------------------------
 // Locate
 //-----------------------------------------------------
 
 pub fn locate_file_data(relative: &Path) -> Result<DataLocation, String> {
-
     // 1. Every piece of the path must be valid text.
     let mut pieces: Vec<&str> = Vec::new();
     for piece in relative.iter() {
@@ -47,5 +46,8 @@ pub fn locate_file_data(relative: &Path) -> Result<DataLocation, String> {
     let mut parts: Vec<&str> = pieces[1..pieces.len() - 1].to_vec();
     parts.push(stem);
 
-    Ok(DataLocation { kind, name: parts.join("/") })
+    Ok(DataLocation {
+        kind,
+        name: parts.join("/"),
+    })
 }

@@ -6,11 +6,7 @@ use std::path::{Path, PathBuf};
 
 use super::super::pack::{DataLocation, Kind, Pack};
 use super::super::validate::{
-    load_order,
-    validate,
-    validate_dependencies_exist,
-    validate_file,
-    validate_location,
+    load_order, validate, validate_dependencies_exist, validate_file, validate_location,
     validate_pack,
 };
 
@@ -21,7 +17,10 @@ use super::fixture::{entity_file, pack, pack_with, terrain_file};
 //-----------------------------------------------------
 
 fn at(name: &str) -> DataLocation {
-    DataLocation { kind: Kind::Terrain, name: String::from(name) }
+    DataLocation {
+        kind: Kind::Terrain,
+        name: String::from(name),
+    }
 }
 
 fn depending_on(mut p: Pack, names: &[&str]) -> Pack {
@@ -103,7 +102,10 @@ fn errors_already_in_the_list_are_kept() {
 fn a_good_terrain_file_has_no_errors() {
     let mut errors = Vec::new();
 
-    validate_file(&terrain_file("wall", "packs/base/terrain/wall.json"), &mut errors);
+    validate_file(
+        &terrain_file("wall", "packs/base/terrain/wall.json"),
+        &mut errors,
+    );
 
     assert!(errors.is_empty());
 }
@@ -124,10 +126,16 @@ fn a_nested_entity_file_has_no_errors() {
 fn a_bad_file_name_is_an_error_that_names_the_file() {
     let mut errors = Vec::new();
 
-    validate_file(&terrain_file("Wall", "packs/base/terrain/Wall.json"), &mut errors);
+    validate_file(
+        &terrain_file("Wall", "packs/base/terrain/Wall.json"),
+        &mut errors,
+    );
 
     assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].path, PathBuf::from("packs/base/terrain/Wall.json"));
+    assert_eq!(
+        errors[0].path,
+        PathBuf::from("packs/base/terrain/Wall.json")
+    );
 }
 
 //-----------------------------------------------------
@@ -150,7 +158,10 @@ fn a_bad_pack_name_is_an_error_that_names_pack_json() {
     validate_pack(&pack("Base"), &mut errors);
 
     assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].path, PathBuf::from("packs").join("Base").join("pack.json"));
+    assert_eq!(
+        errors[0].path,
+        PathBuf::from("packs").join("Base").join("pack.json")
+    );
 }
 
 #[test]
@@ -219,7 +230,10 @@ fn a_missing_dependency_is_an_error_that_names_both_packs() {
     validate_dependencies_exist(&packs, &mut errors);
 
     assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].path, PathBuf::from("packs").join("ice").join("pack.json"));
+    assert_eq!(
+        errors[0].path,
+        PathBuf::from("packs").join("ice").join("pack.json")
+    );
     assert!(errors[0].message.contains("`ice`"));
     assert!(errors[0].message.contains("`ghost`"));
 }
@@ -275,13 +289,19 @@ fn a_chain_and_a_tie_are_ordered_by_dependency_then_name() {
     let order = load_order(&packs, &mut errors);
 
     assert!(errors.is_empty());
-    assert_eq!(names_in_order(&packs, &order), vec!["base", "fire", "ice", "steam"]);
+    assert_eq!(
+        names_in_order(&packs, &order),
+        vec!["base", "fire", "ice", "steam"]
+    );
 }
 
 #[test]
 fn two_packs_depending_on_each_other_are_both_reported() {
     let mut errors = Vec::new();
-    let packs = vec![depending_on(pack("a"), &["b"]), depending_on(pack("b"), &["a"])];
+    let packs = vec![
+        depending_on(pack("a"), &["b"]),
+        depending_on(pack("b"), &["a"]),
+    ];
 
     let order = load_order(&packs, &mut errors);
 
@@ -349,7 +369,10 @@ fn a_good_set_of_packs_passes_and_gets_an_order() {
     let mut errors = Vec::new();
     let packs = vec![
         depending_on(
-            pack_with("ice", vec![terrain_file("snow", "packs/ice/terrain/snow.json")]),
+            pack_with(
+                "ice",
+                vec![terrain_file("snow", "packs/ice/terrain/snow.json")],
+            ),
             &["base"],
         ),
         pack_with(
@@ -372,9 +395,15 @@ fn a_good_set_of_packs_passes_and_gets_an_order() {
 fn problems_of_every_kind_are_reported_together() {
     let mut errors = Vec::new();
     let packs = vec![
-        pack_with("base", vec![terrain_file("wall", "packs/base/terrain/wall.json")]),
+        pack_with(
+            "base",
+            vec![terrain_file("wall", "packs/base/terrain/wall.json")],
+        ),
         depending_on(
-            pack_with("ice-age", vec![terrain_file("Snow", "packs/ice-age/terrain/Snow.json")]),
+            pack_with(
+                "ice-age",
+                vec![terrain_file("Snow", "packs/ice-age/terrain/Snow.json")],
+            ),
             &["ghost"],
         ),
     ];

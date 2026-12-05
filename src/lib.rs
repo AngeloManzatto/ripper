@@ -11,11 +11,11 @@ pub mod ripper;
 
 use pyo3::prelude::*;
 
-use grid_world::pyo3::world::PyWorld;
-use grid_world::pyo3::config::{PyWorldConfig, PyGenerationConfig, PyMutationConfig};
 use grid_world::pyo3::action::PyAction;
-use grid_world::pyo3::observation::{PyObservation, PyEntityObservation, PyTimeStep};
+use grid_world::pyo3::config::{PyGenerationConfig, PyMutationConfig, PyWorldConfig};
 use grid_world::pyo3::layout::{generate_valid_layout_py, mutate_valid_layout_py};
+use grid_world::pyo3::observation::{PyEntityObservation, PyObservation, PyTimeStep};
+use grid_world::pyo3::world::PyWorld;
 
 //-----------------------------------------------------
 // Grid World Bindings

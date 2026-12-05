@@ -9,7 +9,7 @@ fn generate_world(
     world_config: &WorldConfig,
     rng: &mut impl Rng,
 ) -> World {
-    
+
     let layout = generate::generate_valid_layout(generation_config, rng)
         .expect("layout generation should succeed");
     let world = World::from_layout(&layout, world_config);

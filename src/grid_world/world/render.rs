@@ -5,8 +5,8 @@
 use colored::*;
 
 use crate::grid_world::entity::{EntityKind, TileKind};
-use crate::grid_world::world::state::{World};
 use crate::grid_world::world::perception::PerceivedCell;
+use crate::grid_world::world::state::World;
 
 //-----------------------------------------------------
 // Tile color
@@ -73,21 +73,31 @@ impl World {
     pub fn render_entity_view(&self, id: u32) -> String {
         let perceived = self.perceived_grid(id);
 
-        let grid: Vec<Vec<ColoredString>> = perceived.iter().map(|row| {
-            row.iter().map(|cell| match cell {
-                PerceivedCell::Visible { occupant: Some(kind), .. } => entity_color(*kind),
-                PerceivedCell::Visible { terrain, occupant: None } => tile_color(*terrain),
-                PerceivedCell::Remembered { terrain } => tile_color(*terrain).dimmed(),
-                PerceivedCell::Unknown => "X".truecolor(40, 40, 40),
-            }).collect()
-        }).collect();
+        let grid: Vec<Vec<ColoredString>> = perceived
+            .iter()
+            .map(|row| {
+                row.iter()
+                    .map(|cell| match cell {
+                        PerceivedCell::Visible {
+                            occupant: Some(kind),
+                            ..
+                        } => entity_color(*kind),
+                        PerceivedCell::Visible {
+                            terrain,
+                            occupant: None,
+                        } => tile_color(*terrain),
+                        PerceivedCell::Remembered { terrain } => tile_color(*terrain).dimmed(),
+                        PerceivedCell::Unknown => "X".truecolor(40, 40, 40),
+                    })
+                    .collect()
+            })
+            .collect();
 
         grid.iter()
             .map(|row| row.iter().map(|c| c.to_string()).collect::<String>())
             .collect::<Vec<String>>()
             .join("\n")
     }
-
 }
 
 //-----------------------------------------------------
@@ -114,13 +124,12 @@ fn render_world_visual() {
     println!("{}", world.render_world());
 }
 
-
 #[test]
 fn render_entity_view_visual() {
-    use colored::control::set_override;
-    use std::collections::HashMap;
     use crate::grid_world::action::Action;
     use crate::grid_world::world::state::WorldConfig;
+    use colored::control::set_override;
+    use std::collections::HashMap;
 
     set_override(true);
 

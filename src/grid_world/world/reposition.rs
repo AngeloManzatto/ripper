@@ -86,7 +86,7 @@ impl World {
                 // Update goal on tile grid
                 self.grid[goal_cell.0][goal_cell.1] = TileKind::Free;
                 self.grid[candidate_goal_cell.0][candidate_goal_cell.1] = TileKind::Goal;
-                
+
                 for enemy_id in enemy_ids {
                     let enemy_pos = chosen
                         .pop()

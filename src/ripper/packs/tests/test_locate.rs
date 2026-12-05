@@ -2,11 +2,11 @@
 // Libraries
 //-----------------------------------------------------
 
-use std::path::Path;
 use std::collections::HashSet;
+use std::path::Path;
 
-use super::super::{Kind, DataLocation};
-use super::super::locate::{locate_file_data};
+use super::super::locate::locate_file_data;
+use super::super::{DataLocation, Kind};
 
 //-----------------------------------------------------
 // Tests
@@ -15,7 +15,13 @@ use super::super::locate::{locate_file_data};
 #[test]
 fn a_terrain_file_gives_its_kind_and_name() {
     let found = locate_file_data(Path::new("terrain/wall.json")).unwrap();
-    assert_eq!(found, DataLocation { kind: Kind::Terrain, name: String::from("wall") });
+    assert_eq!(
+        found,
+        DataLocation {
+            kind: Kind::Terrain,
+            name: String::from("wall")
+        }
+    );
 }
 
 #[test]
@@ -69,20 +75,32 @@ fn a_file_with_no_name_is_an_error() {
 
 #[test]
 fn the_id_is_pack_colon_name() {
-    let location = DataLocation { kind: Kind::Terrain, name: String::from("wall") };
+    let location = DataLocation {
+        kind: Kind::Terrain,
+        name: String::from("wall"),
+    };
     assert_eq!(location.id("base"), "base:wall");
 }
 
 #[test]
 fn the_id_keeps_nested_folders() {
-    let location = DataLocation { kind: Kind::Terrain, name: String::from("ground/rock") };
+    let location = DataLocation {
+        kind: Kind::Terrain,
+        name: String::from("ground/rock"),
+    };
     assert_eq!(location.id("base"), "base:ground/rock");
 }
 
 #[test]
 fn an_entity_file_gives_the_entity_kind() {
     let found = locate_file_data(Path::new("entity/enemies/goblin.json")).unwrap();
-    assert_eq!(found, DataLocation { kind: Kind::Entity, name: String::from("enemies/goblin") });
+    assert_eq!(
+        found,
+        DataLocation {
+            kind: Kind::Entity,
+            name: String::from("enemies/goblin")
+        }
+    );
 }
 
 #[test]

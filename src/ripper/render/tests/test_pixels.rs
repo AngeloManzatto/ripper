@@ -2,8 +2,8 @@
 // Libraries
 //-----------------------------------------------------
 
-use super::super::frame::{blank_frame, Cell};
-use super::super::pixels::{frame_to_rgb, scale_rgb, pack_rgb};
+use super::super::frame::{Cell, blank_frame};
+use super::super::pixels::{frame_to_rgb, pack_rgb, scale_rgb};
 
 use crate::ripper::core::color::Color;
 

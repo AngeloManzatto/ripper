@@ -2,9 +2,17 @@
 // Libraries
 //-----------------------------------------------------
 
-use crate::ripper::content::store::{Content, TerrainId};
-use crate::ripper::content::terrain::TerrainDef;
+use crate::ripper::content::defs::terrain::TerrainDef;
+use crate::ripper::content::ids::TerrainId;
+use crate::ripper::content::{Registry, RegistryDefs};
 use crate::ripper::core::color::Color;
+
+//-----------------------------------------------------
+// Registry
+//-----------------------------------------------------
+
+pub const EMPTY_ID: TerrainId = TerrainId::new(0);
+pub const WALL_ID: TerrainId = TerrainId::new(1);
 
 //-----------------------------------------------------
 // Terrains
@@ -58,9 +66,9 @@ pub fn block() -> TerrainDef {
 // Content
 //-----------------------------------------------------
 
-pub const EMPTY_ID: TerrainId = TerrainId(0);
-pub const WALL_ID: TerrainId = TerrainId(1);
-
-pub fn base_content() -> Content {
-    Content::new(vec![empty(), wall()])
+pub fn base_registry() -> Registry {
+    Registry::new(RegistryDefs {
+        terrains: vec![empty(), wall()],
+        ..Default::default()
+    })
 }

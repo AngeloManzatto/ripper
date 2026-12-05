@@ -61,7 +61,7 @@ impl World {
             width,
             height,
             next_id,
-            ecs: ecs,
+            ecs,
             grid: tile_grid,
             layout: layout.to_string(),
             done: false,

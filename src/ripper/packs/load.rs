@@ -4,7 +4,8 @@
 
 use std::path::Path;
 
-use super::error::PackError;
+use crate::ripper::core::error::FileError;
+
 use super::pack::Pack;
 use super::read::load_all_packs;
 use super::validate::validate;
@@ -16,7 +17,7 @@ use super::validate::validate;
 /// Reads every pack under `root`, checks them, and returns them in load order:
 /// a pack always comes after the packs it depends on.
 /// On any problem, returns every error found and no packs.
-pub fn load(root: &Path) -> Result<Vec<Pack>, Vec<PackError>> {
+pub fn load(root: &Path) -> Result<Vec<Pack>, Vec<FileError>> {
     let packs = load_all_packs(root)?;
 
     let mut errors = Vec::new();

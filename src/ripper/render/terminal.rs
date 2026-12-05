@@ -23,7 +23,6 @@ pub fn frame_to_text(frame: &Frame) -> String {
             // 3. push '\n', but only if this is not the last row
             text.push('\n');
         }
-        
     }
 
     text
@@ -42,11 +41,15 @@ pub fn frame_to_ansi(frame: &Frame) -> String {
             let cell = frame.get((row, col)).expect("cell in range must exist");
 
             // 2. push_str the foreground code, then the background code
-            let fg_color_str = format!("\x1b[38;2;{};{};{}m", 
-                                               cell.fg_color.r, cell.fg_color.g, cell.fg_color.b);
+            let fg_color_str = format!(
+                "\x1b[38;2;{};{};{}m",
+                cell.fg_color.r, cell.fg_color.g, cell.fg_color.b
+            );
 
-            let bg_color_str = format!("\x1b[48;2;{};{};{}m", 
-                                               cell.bg_color.r, cell.bg_color.g, cell.bg_color.b);
+            let bg_color_str = format!(
+                "\x1b[48;2;{};{};{}m",
+                cell.bg_color.r, cell.bg_color.g, cell.bg_color.b
+            );
 
             // 3. push the glyph
             let glyph_str = format!("{}", cell.glyph);
@@ -54,7 +57,6 @@ pub fn frame_to_ansi(frame: &Frame) -> String {
             text.push_str(&fg_color_str);
             text.push_str(&bg_color_str);
             text.push_str(&glyph_str);
-
         }
         // 4. push_str the reset code
         text.push_str("\x1b[0m");

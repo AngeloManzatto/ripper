@@ -10,7 +10,7 @@ use std::path::PathBuf;
 //-----------------------------------------------------
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PackError {
+pub struct FileError {
     pub path: PathBuf,
     pub message: String,
 }
@@ -19,9 +19,9 @@ pub struct PackError {
 // New
 //-----------------------
 
-impl PackError {
-    pub fn new(path: PathBuf, message: String) -> PackError {
-        PackError { path, message }
+impl FileError {
+    pub fn new(path: PathBuf, message: String) -> FileError {
+        FileError { path, message }
     }
 }
 
@@ -29,7 +29,7 @@ impl PackError {
 // Display
 //-----------------------
 
-impl fmt::Display for PackError {
+impl fmt::Display for FileError {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(f, "{}: {}", self.path.display(), self.message)
     }
@@ -39,7 +39,7 @@ impl fmt::Display for PackError {
 // Format errors
 //-----------------------------------------------------
 
-pub fn format_errors(errors: &[PackError]) -> String {
+pub fn format_errors(errors: &[FileError]) -> String {
     let mut lines: Vec<String> = Vec::new();
 
     for error in errors {

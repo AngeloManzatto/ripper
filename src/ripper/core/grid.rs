@@ -58,5 +58,4 @@ impl<T> Grid<T> {
         let index = pos.0 * self.width + pos.1;
         Some(&mut self.cells[index])
     }
-    
-}   
+}

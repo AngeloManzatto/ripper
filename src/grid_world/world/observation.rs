@@ -4,8 +4,8 @@
 
 use crate::grid_world::entity::EntityStatus;
 use crate::grid_world::entity::{EntityKind, TileKind};
-use crate::grid_world::world::state::World;
 use crate::grid_world::world::perception::PerceivedCell;
+use crate::grid_world::world::state::World;
 
 //-----------------------------------------------------
 // Cell encoding
@@ -22,7 +22,8 @@ fn entity_kind_to_string(kind: EntityKind) -> String {
     match kind {
         EntityKind::Player => "player",
         EntityKind::Enemy => "enemy",
-    }.to_string()
+    }
+    .to_string()
 }
 
 fn tile_kind_to_cell(kind: TileKind) -> i32 {
@@ -40,7 +41,7 @@ fn tile_kind_to_cell(kind: TileKind) -> i32 {
 
 pub struct EntityObservation {
     pub id: u32,
-    pub kind: String, 
+    pub kind: String,
     pub position: (usize, usize),
     pub grid: Vec<Vec<i32>>,
     pub status: EntityStatus,
@@ -78,31 +79,45 @@ impl TimeStep {
 
 impl World {
     pub fn observation(&self) -> Observation {
+        let entities: Vec<EntityObservation> = self
+            .ecs
+            .ids()
+            .map(|id| {
+                // Get entity perceived grid
+                let perceived = self.perceived_grid(id);
 
-        let entities: Vec<EntityObservation> = self.ecs.ids().map(|id| {
+                //
+                let grid: Vec<Vec<i32>> = perceived
+                    .iter()
+                    .map(|row| {
+                        row.iter()
+                            .map(|cell| match cell {
+                                PerceivedCell::Visible {
+                                    occupant: Some(kind),
+                                    ..
+                                } => entity_kind_to_cell(*kind),
+                                PerceivedCell::Visible {
+                                    terrain,
+                                    occupant: None,
+                                } => tile_kind_to_cell(*terrain),
+                                PerceivedCell::Remembered { terrain } => {
+                                    tile_kind_to_cell(*terrain)
+                                }
+                                PerceivedCell::Unknown => -1,
+                            })
+                            .collect()
+                    })
+                    .collect();
 
-            // Get entity perceived grid
-            let perceived = self.perceived_grid(id);
-
-            // 
-            let grid: Vec<Vec<i32>> = perceived.iter().map(|row| {
-                row.iter().map(|cell| match cell {
-                    PerceivedCell::Visible { occupant: Some(kind), .. } => entity_kind_to_cell(*kind),
-                    PerceivedCell::Visible { terrain, occupant: None } => tile_kind_to_cell(*terrain),
-                    PerceivedCell::Remembered { terrain } => tile_kind_to_cell(*terrain),
-                    PerceivedCell::Unknown => -1,
-                }).collect()
-            }).collect();
-
-            EntityObservation {
-                id,
-                kind: entity_kind_to_string(self.ecs.kind_of(id)),
-                position: self.ecs.position_of(id),
-                grid,
-                status: self.ecs.status_of(id),
-            }
-
-        }).collect();
+                EntityObservation {
+                    id,
+                    kind: entity_kind_to_string(self.ecs.kind_of(id)),
+                    position: self.ecs.position_of(id),
+                    grid,
+                    status: self.ecs.status_of(id),
+                }
+            })
+            .collect();
 
         Observation {
             entities,

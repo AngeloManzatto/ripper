@@ -2,12 +2,7 @@
 // Libraries
 //-----------------------------------------------------
 
-use super::super::table::Named;
-use super::super::table::Table;
-
-use crate::ripper::test_support::{
-    wall
-};
+use super::super::table::{Named, Table};
 
 //-----------------------------------------------------
 // Helpers
@@ -24,22 +19,18 @@ impl Named for Thing {
 }
 
 fn things(names: &[&str]) -> Table<Thing> {
-    let defs = names.iter().map(|n| Thing { name: n.to_string() }).collect();
+    let defs = names
+        .iter()
+        .map(|n| Thing {
+            name: n.to_string(),
+        })
+        .collect();
     Table::new(defs)
 }
 
 //-----------------------------------------------------
 // Test
 //-----------------------------------------------------
-
-#[test]
-fn a_terrain_is_named_by_its_id() {
-
-    let wall = wall();
-
-    assert_eq!(wall.name(), "base:wall");
-
-}
 
 #[test]
 fn a_table_knows_how_many_definitions_it_holds() {
@@ -83,13 +74,39 @@ fn the_name_of_a_position_leads_back_to_the_same_position() {
 }
 
 #[test]
-fn a_definition_is_found_directly_by_its_name() {
-    let table = things(&["a", "b"]);
-
-    assert_eq!(table.get_by_name("b").unwrap().name(), "b");
+#[should_panic(expected = "two definitions are named `a`")]
+fn two_definitions_with_the_same_name_are_refused() {
+    things(&["a", "b", "a"]);
 }
 
 #[test]
-fn an_unknown_name_gives_no_definition() {
-    assert!(things(&["a"]).get_by_name("zzz").is_none());
+fn names_that_differ_only_by_case_are_different_names() {
+    let table = things(&["a", "A"]);
+
+    assert_eq!(table.len(), 2);
+    assert_eq!(table.position_of("a"), Some(0));
+    assert_eq!(table.position_of("A"), Some(1));
+}
+
+#[test]
+fn a_table_can_be_walked_in_order() {
+    let table = things(&["a", "b", "c"]);
+
+    let names: Vec<&str> = table.iter().map(|def| def.name()).collect();
+
+    assert_eq!(names, vec!["a", "b", "c"]);
+}
+
+#[test]
+fn an_empty_table_has_nothing_to_walk() {
+    assert_eq!(things(&[]).iter().count(), 0);
+}
+
+#[test]
+fn walking_a_table_gives_the_positions_that_ids_use() {
+    let table = things(&["a", "b"]);
+
+    for (position, def) in table.iter().enumerate() {
+        assert_eq!(table.position_of(def.name()), Some(position));
+    }
 }

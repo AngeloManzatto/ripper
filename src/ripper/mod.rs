@@ -2,11 +2,12 @@
 // Libraries
 //-----------------------------------------------------
 
-pub mod packs;
-pub mod core;
 pub mod content;
-pub mod world;
+pub mod core;
+pub mod loader;
+pub mod packs;
 pub mod render;
+pub mod world;
 
 #[cfg(test)]
 mod test_support;

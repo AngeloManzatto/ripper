@@ -6,12 +6,12 @@ use std::path::PathBuf;
 use std::process;
 use std::sync::Arc;
 
-use ripper::ripper::packs::error::format_errors;
-use ripper::ripper::packs::load_content;
+use ripper::ripper::core::error::format_errors;
+use ripper::ripper::loader::load_registry::load_registry;
 use ripper::ripper::render::paint::paint_level;
 use ripper::ripper::world::level::Level;
 
-use ripper::ripper::render::pixels::{frame_to_rgb, scale_rgb, pack_rgb};
+use ripper::ripper::render::pixels::{frame_to_rgb, pack_rgb, scale_rgb};
 
 use minifb::{Key, Window, WindowOptions};
 
@@ -30,18 +30,17 @@ const LAYOUT: &str = "\
 const SCALE: usize = 32;
 
 fn main() {
+    let packs = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/packs");
 
-    let packs = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/ripper/assets/packs");
-
-    let content = match load_content(&packs) {
-        Ok(content) => Arc::new(content),
+    let registry = match load_registry(&packs) {
+        Ok(registry) => Arc::new(registry),
         Err(errors) => {
             eprintln!("{}", format_errors(&errors));
             process::exit(1);
         }
     };
 
-    let level = match Level::from_layout(LAYOUT, content) {
+    let level = match Level::from_layout(LAYOUT, registry) {
         Ok(level) => level,
         Err(errors) => {
             eprintln!("{:?}", errors);
@@ -49,7 +48,7 @@ fn main() {
         }
     };
 
-    let frame =paint_level(&level);
+    let frame = paint_level(&level);
     let width = level.terrain().width();
     let height = level.terrain().height();
 

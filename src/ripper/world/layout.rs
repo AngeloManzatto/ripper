@@ -2,7 +2,11 @@
 // Libraries
 //-----------------------------------------------------
 
-use crate::ripper::content::store::{Content, TerrainId};
+use std::collections::HashMap;
+
+use crate::ripper::content::Registry;
+use crate::ripper::content::defs::terrain::TerrainDef;
+use crate::ripper::content::ids::TerrainId;
 use crate::ripper::core::grid::Grid;
 
 //-----------------------------------------------------
@@ -12,16 +16,43 @@ use crate::ripper::core::grid::Grid;
 #[derive(Debug, PartialEq, Eq)]
 pub enum LayoutError {
     Empty,
-    RaggedRow { row: usize, expected: usize, found: usize },
-    UnknownGlyph { row: usize, col: usize, glyph: char },
+    RaggedRow {
+        row: usize,
+        expected: usize,
+        found: usize,
+    },
+    UnknownGlyph {
+        row: usize,
+        col: usize,
+        glyph: char,
+    },
+}
+
+//-----------------------------------------------------
+// Glyphs
+//-----------------------------------------------------
+
+/// Which terrain each glyph writes. Terrains without a glyph cannot be written in text.
+fn terrains_by_glyph(registry: &Registry) -> HashMap<char, TerrainId> {
+    let mut by_glyph = HashMap::new();
+
+    for (position, terrain) in registry.table::<TerrainDef>().iter().enumerate() {
+        if let Some(glyph) = terrain.glyph {
+            by_glyph.insert(glyph, TerrainId::from_position(position));
+        }
+    }
+
+    by_glyph
 }
 
 //-----------------------------------------------------
 // Parse layout
 //-----------------------------------------------------
 
-pub fn parse_layout(text: &str, content: &Content) -> Result<Grid<TerrainId>, Vec<LayoutError>> {
-
+pub fn parse_layout(
+    text: &str,
+    registry: &Registry,
+) -> Result<Grid<TerrainId>, Vec<LayoutError>> {
     // Extract lines into a vector of strings
     let rows: Vec<&str> = text.lines().collect();
 
@@ -30,19 +61,24 @@ pub fn parse_layout(text: &str, content: &Content) -> Result<Grid<TerrainId>, Ve
         return Err(vec![LayoutError::Empty]);
     }
 
+    let by_glyph = terrains_by_glyph(registry);
     let width = rows[0].chars().count();
-    let mut grid = Grid::new(width, rows.len(), TerrainId(0));
+    let mut grid = Grid::new(width, rows.len(), TerrainId::new(0));
     let mut errors = Vec::new();
 
     for (row, line) in rows.iter().enumerate() {
         let found = line.chars().count();
         if found != width {
-            errors.push(LayoutError::RaggedRow { row, expected: width, found });
+            errors.push(LayoutError::RaggedRow {
+                row,
+                expected: width,
+                found,
+            });
             continue;
         }
         for (col, glyph) in line.chars().enumerate() {
-            match content.terrain_id_by_glyph(glyph) {
-                Some(id) => {
+            match by_glyph.get(&glyph) {
+                Some(&id) => {
                     if let Some(cell) = grid.get_mut((row, col)) {
                         *cell = id;
                     }

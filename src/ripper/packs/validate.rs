@@ -5,15 +5,16 @@
 use std::collections::HashSet;
 use std::path::Path;
 
+use crate::ripper::core::error::FileError;
+
 use super::check::{check_format_version, check_name_characters};
-use super::error::PackError;
 use super::pack::{DataFile, DataLocation, Pack};
 
 //-----------------------------------------------------
 // Load order
 //-----------------------------------------------------
 
-pub fn load_order(packs: &[Pack], errors: &mut Vec<PackError>) -> Vec<usize> {
+pub fn load_order(packs: &[Pack], errors: &mut Vec<FileError>) -> Vec<usize> {
     let mut names: HashSet<&str> = HashSet::new();
     for pack in packs {
         names.insert(pack.name.as_str());
@@ -61,7 +62,7 @@ pub fn load_order(packs: &[Pack], errors: &mut Vec<PackError>) -> Vec<usize> {
 
     for pack in packs {
         if !placed.contains(pack.name.as_str()) {
-            errors.push(PackError::new(
+            errors.push(FileError::new(
                 pack.dir.join("pack.json"),
                 format!(
                     "the pack `{}` cannot be ordered: it is in a dependency cycle or depends on a pack that is",
@@ -78,7 +79,7 @@ pub fn load_order(packs: &[Pack], errors: &mut Vec<PackError>) -> Vec<usize> {
 // Validate location
 //-----------------------------------------------------
 
-pub fn validate_location(location: &DataLocation, path: &Path, errors: &mut Vec<PackError>) {
+pub fn validate_location(location: &DataLocation, path: &Path, errors: &mut Vec<FileError>) {
     for piece in location.name.split('/') {
         check_name_characters(piece, path, errors);
     }
@@ -88,7 +89,7 @@ pub fn validate_location(location: &DataLocation, path: &Path, errors: &mut Vec<
 // Validate file
 //-----------------------------------------------------
 
-pub fn validate_file(file: &DataFile, errors: &mut Vec<PackError>) {
+pub fn validate_file(file: &DataFile, errors: &mut Vec<FileError>) {
     validate_location(&file.location, &file.path, errors);
 }
 
@@ -96,7 +97,7 @@ pub fn validate_file(file: &DataFile, errors: &mut Vec<PackError>) {
 // Validate dependencies exist
 //-----------------------------------------------------
 
-pub fn validate_dependencies_exist(packs: &[Pack], errors: &mut Vec<PackError>) {
+pub fn validate_dependencies_exist(packs: &[Pack], errors: &mut Vec<FileError>) {
     let mut names: HashSet<&str> = HashSet::new();
     for pack in packs {
         names.insert(pack.name.as_str());
@@ -105,7 +106,7 @@ pub fn validate_dependencies_exist(packs: &[Pack], errors: &mut Vec<PackError>) 
     for pack in packs {
         for dependency in &pack.manifest.depends_on {
             if !names.contains(dependency.as_str()) {
-                errors.push(PackError::new(
+                errors.push(FileError::new(
                     pack.dir.join("pack.json"),
                     format!(
                         "the pack `{}` depends on `{}`, but there is no such pack",
@@ -121,7 +122,7 @@ pub fn validate_dependencies_exist(packs: &[Pack], errors: &mut Vec<PackError>) 
 // Validate pack
 //-----------------------------------------------------
 
-pub fn validate_pack(pack: &Pack, errors: &mut Vec<PackError>) {
+pub fn validate_pack(pack: &Pack, errors: &mut Vec<FileError>) {
     let pack_path = pack.dir.join("pack.json");
 
     check_name_characters(&pack.name, &pack_path, errors);
@@ -132,7 +133,7 @@ pub fn validate_pack(pack: &Pack, errors: &mut Vec<PackError>) {
 // Validate
 //-----------------------------------------------------
 
-pub fn validate(packs: &[Pack], errors: &mut Vec<PackError>) -> Vec<usize> {
+pub fn validate(packs: &[Pack], errors: &mut Vec<FileError>) -> Vec<usize> {
     for pack in packs {
         validate_pack(pack, errors);
         for file in &pack.data_files {

@@ -107,8 +107,7 @@ impl World {
 //-----------------------------------------------------
 
 impl World {
-    pub fn enemies_catching_player(&self, player_id: u32) -> Vec<u32>
-    {
+    pub fn enemies_catching_player(&self, player_id: u32) -> Vec<u32> {
         let mut success_enemy_ids = Vec::new();
 
         // Get player position
@@ -117,7 +116,6 @@ impl World {
         let enemy_ids = self.ecs.enemy_ids();
 
         for enemy_id in enemy_ids {
-
             if self.ecs.status_of(enemy_id) != EntityStatus::Alive {
                 continue;
             }

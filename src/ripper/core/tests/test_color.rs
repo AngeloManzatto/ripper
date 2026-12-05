@@ -79,7 +79,11 @@ fn a_color_written_as_hex_is_padded_and_lowercase() {
 
 #[test]
 fn writing_and_reading_hex_leads_back_to_the_same_color() {
-    for color in [Color::new(0, 0, 0), Color::new(200, 160, 80), Color::new(255, 255, 255)] {
+    for color in [
+        Color::new(0, 0, 0),
+        Color::new(200, 160, 80),
+        Color::new(255, 255, 255),
+    ] {
         assert_eq!(Color::from_hex(&color.to_hex()), Some(color));
     }
 }

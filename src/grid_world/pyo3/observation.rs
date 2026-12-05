@@ -2,9 +2,9 @@
 // Imports
 //-----------------------------------------------------
 
-use pyo3::prelude::*;
 use crate::grid_world::entity::EntityStatus;
-use crate::grid_world::world::observation::{TimeStep, Observation, EntityObservation};
+use crate::grid_world::world::observation::{EntityObservation, Observation, TimeStep};
+use pyo3::prelude::*;
 
 //-----------------------------------------------------
 // EntityStatus -> &str

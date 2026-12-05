@@ -2,7 +2,7 @@
 // Libraries
 //-----------------------------------------------------
 
-use super::super::frame::{blank_frame, Cell, Frame};
+use super::super::frame::{Cell, Frame, blank_frame};
 
 use crate::ripper::core::color::Color;
 

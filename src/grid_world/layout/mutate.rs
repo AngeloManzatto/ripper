@@ -328,7 +328,11 @@ pub fn mutate_layout(layout: &str, config: &MutationConfig, rng: &mut impl Rng) 
 // Muatata valid layout
 //-----------------------------------------------------
 
-pub fn mutate_valid_layout(layout: &str, config: &MutationConfig, rng: &mut impl Rng) -> Option<String> {
+pub fn mutate_valid_layout(
+    layout: &str,
+    config: &MutationConfig,
+    rng: &mut impl Rng,
+) -> Option<String> {
     const MAX_ATTEMPTS: usize = 20;
 
     for _attempt in 0..MAX_ATTEMPTS {

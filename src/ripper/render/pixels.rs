@@ -13,7 +13,6 @@ pub fn frame_to_rgb(frame: &Frame) -> Vec<u8> {
 
     for row in 0..frame.height() {
         for col in 0..frame.width() {
-
             // 1. get the cell at (row, col)
             let cell = frame.get((row, col)).expect("cell in range must exist");
 
@@ -43,7 +42,6 @@ pub fn scale_rgb(rgb: &[u8], width: usize, height: usize, factor: usize) -> Vec<
 
     for y in 0..height * factor {
         for x in 0..width * factor {
-
             // 1. find where the first byte of the source pixel is
             let pos_x = x / factor;
             let pos_y = y / factor;
@@ -63,23 +61,24 @@ pub fn scale_rgb(rgb: &[u8], width: usize, height: usize, factor: usize) -> Vec<
 //-----------------------------------------------------
 
 pub fn pack_rgb(rgb: &[u8]) -> Vec<u32> {
-    assert!(rgb.len() % 3 == 0, "the pixels must be a multiple of 3 bytes");
+    assert!(
+        rgb.len().is_multiple_of(3),
+        "the pixels must be a multiple of 3 bytes"
+    );
 
     let mut packed = Vec::new();
 
     for pixel in rgb.chunks(3) {
-
         // 1. widen the three bytes to u32
         let r = pixel[0] as u32;
         let g = pixel[1] as u32;
         let b = pixel[2] as u32;
-        
+
         // 2. combine them: (r << 16) | (g << 8) | b
         let color = (r << 16) | (g << 8) | b;
 
         // 3. push the result
         packed.push(color);
-        
     }
 
     packed

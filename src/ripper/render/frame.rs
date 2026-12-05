@@ -22,7 +22,11 @@ pub struct Cell {
 
 impl Cell {
     pub fn new(glyph: char, fg_color: Color, bg_color: Color) -> Cell {
-        Cell { glyph, fg_color, bg_color }
+        Cell {
+            glyph,
+            fg_color,
+            bg_color,
+        }
     }
 
     pub fn blank() -> Cell {

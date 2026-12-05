@@ -2,8 +2,9 @@
 // Libraries
 //-----------------------------------------------------
 
-use crate::ripper::content::store::{Content, TerrainId};
+use crate::ripper::content::ids::TerrainId;
 use crate::ripper::content::sprite::SpriteCell;
+use crate::ripper::content::Registry;
 use crate::ripper::core::grid::Grid;
 use crate::ripper::world::level::Level;
 
@@ -13,7 +14,7 @@ use super::frame::{Cell, Frame, blank_frame};
 // Draw terrain
 //-----------------------------------------------------
 
-pub fn paint_terrain(frame: &mut Frame, grid: &Grid<TerrainId>, content: &Content) {
+pub fn paint_terrain(frame: &mut Frame, grid: &Grid<TerrainId>, registry: &Registry) {
     assert!(
         frame.width() >= grid.width() && frame.height() >= grid.height(),
         "the frame must be at least as large as the terrain grid",
@@ -22,7 +23,7 @@ pub fn paint_terrain(frame: &mut Frame, grid: &Grid<TerrainId>, content: &Conten
     for row in 0..grid.height() {
         for col in 0..grid.width() {
             let id = grid.get((row, col)).expect("cell inside the grid");
-            let terrain = content.terrain(*id);
+            let terrain = registry.get(*id);
 
             let glyph = terrain.glyph.unwrap_or(' ');
             let cell = Cell::new(glyph, terrain.fg_color, terrain.bg_color);
@@ -37,17 +38,16 @@ pub fn paint_terrain(frame: &mut Frame, grid: &Grid<TerrainId>, content: &Conten
 //-----------------------------------------------------
 
 pub fn paint_level(level: &Level) -> Frame {
-
     // 1. make a blank frame as big as the level's terrain grid
     let grid = level.terrain();
     let height = grid.height();
     let width = grid.width();
 
     let mut frame = blank_frame(width, height);
-    let content = level.content();
-    
+    let registry = level.registry();
+
     // 2. paint the terrain layer into it
-    paint_terrain(&mut frame, grid, content);
+    paint_terrain(&mut frame, grid, registry);
 
     // 3. return the frame
     frame
@@ -58,10 +58,9 @@ pub fn paint_level(level: &Level) -> Frame {
 //-----------------------------------------------------
 
 pub fn paint_cell(sprite_cell: &SpriteCell, below: Cell) -> Cell {
-
     // 1. glyph: the sprite's if set, otherwise below.glyph
     let glyph = sprite_cell.glyph.unwrap_or(below.glyph);
-    
+
     // 2. fg_color: the sprite's if set, otherwise below.fg_color
     let fg_color = sprite_cell.fg_color.unwrap_or(below.fg_color);
 
