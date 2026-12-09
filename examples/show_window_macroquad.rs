@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 use macroquad::prelude::*;
 
+use ripper::ripper::core::position::Position;
 use ripper::ripper::core::error::format_errors;
 use ripper::ripper::loader::load_registry::load_registry;
 use ripper::ripper::render::paint::paint_level;
@@ -62,7 +63,7 @@ async fn main() {
 
         for row in 0..rows {
             for col in 0..cols {
-                let cell = frame.get((row, col)).expect("cell in range must exist");
+                let cell = frame.get(Position::new(row, col)).expect("cell in range must exist");
 
                 let x = col as f32 * CELL;
                 let y = row as f32 * CELL;

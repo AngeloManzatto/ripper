@@ -4,7 +4,8 @@
 
 use super::super::layout::{LayoutError, parse_layout};
 
-use crate::ripper::content::ids::TerrainId;
+use crate::ripper::core::position::Position;
+use crate::ripper::content::ids::TerrainDefId;
 use crate::ripper::content::{Registry, RegistryDefs};
 
 use crate::ripper::test_support::{EMPTY_ID, WALL_ID, base_registry, block, empty, void, wall};
@@ -17,10 +18,10 @@ use crate::ripper::test_support::{EMPTY_ID, WALL_ID, base_registry, block, empty
 fn a_layout_becomes_a_grid_of_terrain_ids() {
     let grid = parse_layout("#.\n.#", &base_registry()).unwrap();
 
-    assert_eq!(grid.get((0, 0)), Some(&WALL_ID));
-    assert_eq!(grid.get((0, 1)), Some(&EMPTY_ID));
-    assert_eq!(grid.get((1, 0)), Some(&EMPTY_ID));
-    assert_eq!(grid.get((1, 1)), Some(&WALL_ID));
+    assert_eq!(grid.get(Position::new(0, 0)), Some(&WALL_ID));
+    assert_eq!(grid.get(Position::new(0, 1)), Some(&EMPTY_ID));
+    assert_eq!(grid.get(Position::new(1, 0)), Some(&EMPTY_ID));
+    assert_eq!(grid.get(Position::new(1, 1)), Some(&WALL_ID));
 }
 
 #[test]
@@ -35,9 +36,9 @@ fn the_grid_has_the_size_of_the_text() {
 fn rows_come_before_columns() {
     let grid = parse_layout("#..\n...", &base_registry()).unwrap();
 
-    assert_eq!(grid.get((0, 0)), Some(&WALL_ID));
-    assert_eq!(grid.get((1, 2)), Some(&EMPTY_ID));
-    assert_eq!(grid.get((2, 0)), None);
+    assert_eq!(grid.get(Position::new(0, 0)), Some(&WALL_ID));
+    assert_eq!(grid.get(Position::new(1, 2)), Some(&EMPTY_ID));
+    assert_eq!(grid.get(Position::new(2, 0)), None);
 }
 
 #[test]
@@ -130,7 +131,7 @@ fn a_glyph_wider_than_one_byte_is_still_one_column() {
     let grid = parse_layout("▓▓\n▓.", &registry).unwrap();
 
     assert_eq!(grid.width(), 2);
-    assert_eq!(grid.get((0, 1)), Some(&TerrainId::new(2)));
+    assert_eq!(grid.get(Position::new(0, 1)), Some(&TerrainDefId::new(2)));
 }
 
 #[test]
@@ -142,5 +143,5 @@ fn a_terrain_without_a_glyph_still_takes_its_position() {
 
     let grid = parse_layout("#", &registry).unwrap();
 
-    assert_eq!(grid.get((0, 0)), Some(&TerrainId::new(1)));
+    assert_eq!(grid.get(Position::new(0, 0)), Some(&TerrainDefId::new(1)));
 }

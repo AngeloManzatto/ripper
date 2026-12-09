@@ -4,7 +4,7 @@
 
 use super::super::defs::entity::EntityDef;
 use super::super::defs::terrain::TerrainDef;
-use super::super::ids::{EntityId, MAX_DEFS_PER_KIND, TerrainId};
+use super::super::ids::{EntityDefId, MAX_DEFS_PER_KIND, TerrainDefId};
 use super::super::registry::{Registered, Registry, RegistryDefs};
 use super::super::sprite::SpriteCell;
 use super::super::table::Named;
@@ -160,7 +160,7 @@ fn a_terrain_id_gives_back_its_definition() {
         ..Default::default()
     });
 
-    let id: TerrainId = registry.id_of("base:wall").unwrap();
+    let id: TerrainDefId = registry.id_of("base:wall").unwrap();
 
     assert_eq!(registry.get(id).id, "base:wall");
 }
@@ -172,7 +172,7 @@ fn an_entity_id_gives_back_its_definition() {
         ..Default::default()
     });
 
-    let id: EntityId = registry.id_of("base:goblin").unwrap();
+    let id: EntityDefId = registry.id_of("base:goblin").unwrap();
 
     assert_eq!(registry.get(id).name(), "base:goblin");
 }
@@ -186,7 +186,7 @@ fn a_generic_lookup_can_name_its_kind_instead() {
 
     assert_eq!(
         registry.id_of::<EntityDef>("base:goblin"),
-        Some(EntityId::new(1))
+        Some(EntityDefId::new(1))
     );
 }
 
@@ -212,7 +212,7 @@ fn a_lookup_of_an_unknown_entity_name_finds_nothing() {
 fn a_terrain_id_out_of_range_is_refused() {
     let registry = Registry::new(RegistryDefs::default());
 
-    registry.get(TerrainId::new(0));
+    registry.get(TerrainDefId::new(0));
 }
 
 #[test]
@@ -220,7 +220,7 @@ fn a_terrain_id_out_of_range_is_refused() {
 fn an_entity_id_out_of_range_is_refused() {
     let registry = Registry::new(RegistryDefs::default());
 
-    registry.get(EntityId::new(0));
+    registry.get(EntityDefId::new(0));
 }
 
 #[test]

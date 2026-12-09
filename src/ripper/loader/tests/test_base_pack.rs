@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 use crate::ripper::content::defs::entity::EntityDef;
 use crate::ripper::content::defs::terrain::TerrainDef;
-use crate::ripper::content::ids::TerrainId;
+use crate::ripper::content::ids::TerrainDefId;
 
 use super::super::load_registry::load_registry;
 
@@ -39,11 +39,11 @@ fn the_base_terrains_take_their_positions_in_file_order() {
 
     assert_eq!(
         registry.id_of::<TerrainDef>("base:empty"),
-        Some(TerrainId::new(0))
+        Some(TerrainDefId::new(0))
     );
     assert_eq!(
         registry.id_of::<TerrainDef>("base:wall"),
-        Some(TerrainId::new(1))
+        Some(TerrainDefId::new(1))
     );
 }
 

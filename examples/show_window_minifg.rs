@@ -11,7 +11,7 @@ use ripper::ripper::loader::load_registry::load_registry;
 use ripper::ripper::render::paint::paint_level;
 use ripper::ripper::world::level::Level;
 
-use ripper::ripper::render::pixels::{frame_to_rgb, pack_rgb, scale_rgb};
+use ripper::ripper::render::pixels::{frame_to_background_rgb, pack_rgb, scale_rgb};
 
 use minifb::{Key, Window, WindowOptions};
 
@@ -52,7 +52,7 @@ fn main() {
     let width = level.terrain().width();
     let height = level.terrain().height();
 
-    let rgb = frame_to_rgb(&frame);
+    let rgb = frame_to_background_rgb(&frame);
 
     let scaled_rgb = scale_rgb(&rgb, width, height, SCALE);
 

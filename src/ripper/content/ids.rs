@@ -114,7 +114,7 @@ impl<D> Id<D> {
 //-----------------------------------------------------
 
 /// The id of a terrain definition.
-pub type TerrainId = Id<TerrainDef>;
+pub type TerrainDefId = Id<TerrainDef>;
 
 /// The id of an entity definition.
-pub type EntityId = Id<EntityDef>;
+pub type EntityDefId = Id<EntityDef>;

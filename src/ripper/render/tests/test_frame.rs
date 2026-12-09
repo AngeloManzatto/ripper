@@ -5,6 +5,7 @@
 use super::super::frame::{Cell, Frame, blank_frame};
 
 use crate::ripper::core::color::Color;
+use crate::ripper::core::position::Position;
 
 //-----------------------------------------------------
 // Helpers
@@ -65,7 +66,7 @@ fn every_cell_of_a_blank_frame_is_blank() {
 
     for row in 0..frame.height() {
         for col in 0..frame.width() {
-            assert_eq!(frame.get((row, col)), Some(&Cell::blank()));
+            assert_eq!(frame.get(Position::new(row, col)), Some(&Cell::blank()));
         }
     }
 }
@@ -75,16 +76,16 @@ fn a_cell_written_into_a_frame_is_read_back_and_its_neighbours_stay_blank() {
     let mut frame: Frame = blank_frame(3, 3);
     let painted = Cell::new('#', red(), blue());
 
-    *frame.get_mut((1, 1)).unwrap() = painted;
+    *frame.get_mut(Position::new(1, 1)).unwrap() = painted;
 
-    assert_eq!(frame.get((1, 1)), Some(&painted));
-    assert_eq!(frame.get((0, 1)), Some(&Cell::blank()));
-    assert_eq!(frame.get((1, 2)), Some(&Cell::blank()));
+    assert_eq!(frame.get(Position::new(1, 1)), Some(&painted));
+    assert_eq!(frame.get(Position::new(0, 1)), Some(&Cell::blank()));
+    assert_eq!(frame.get(Position::new(1, 2)), Some(&Cell::blank()));
 }
 
 #[test]
 fn a_position_outside_the_frame_cannot_be_painted() {
     let mut frame = blank_frame(2, 2);
 
-    assert!(frame.get_mut((2, 0)).is_none());
+    assert!(frame.get_mut(Position::new(2, 0)).is_none());
 }

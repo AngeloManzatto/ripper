@@ -7,6 +7,7 @@ use std::sync::Arc;
 use super::super::layout::LayoutError;
 use super::super::level::Level;
 
+use crate::ripper::core::position::Position;
 use crate::ripper::render::paint::paint_level;
 use crate::ripper::render::terminal::frame_to_text;
 
@@ -23,7 +24,7 @@ fn a_level_is_built_from_a_layout() {
     let level = Level::from_layout("#.\n.#", registry).unwrap();
 
     assert_eq!(level.terrain().width(), 2);
-    assert_eq!(level.terrain().get((0, 0)), Some(&WALL_ID));
+    assert_eq!(level.terrain().get(Position::new(0, 0)), Some(&WALL_ID));
 }
 
 #[test]
@@ -48,7 +49,7 @@ fn a_level_answers_questions_through_its_registry() {
 
     let level = Level::from_layout("#.", registry).unwrap();
 
-    let id = *level.terrain().get((0, 0)).unwrap();
+    let id = *level.terrain().get(Position::new(0, 0)).unwrap();
 
     assert!(!level.registry().get(id).walkable);
 }

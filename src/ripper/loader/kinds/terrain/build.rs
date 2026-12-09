@@ -40,21 +40,19 @@ pub fn build_terrain(
         return None;
     }
 
-    // The checks above passed, so these conversions cannot fail.
-    let fg_color = match Color::from_hex(&raw.fg_color) {
-        Some(color) => color,
-        None => return None,
-    };
-    let bg_color = match Color::from_hex(&raw.bg_color) {
-        Some(color) => color,
-        None => return None,
-    };
+    // Construct validated colors.
+    let fg_color = Color::from_hex(&raw.fg_color)
+        .expect("validated terrain foreground color");
 
-    // A glyph is a text of exactly one character: take that character.
-    let glyph = match raw.glyph {
-        Some(text) => text.chars().next(),
-        None => None,
-    };
+    let bg_color = Color::from_hex(&raw.bg_color)
+        .expect("validated terrain background color");
+
+    // Construct validated glyph.
+    let glyph = raw.glyph.map(|text| {
+        text.chars()
+            .next()
+            .expect("validated terrain glyph")
+    });
 
     Some(TerrainDef {
         id,

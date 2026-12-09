@@ -10,6 +10,7 @@ use crate::ripper::core::color::Color;
 use crate::ripper::core::error::FileError;
 use crate::ripper::core::file::parse_json;
 use crate::ripper::core::grid::Grid;
+use crate::ripper::core::position::Position;
 
 use super::check::validate_entity;
 use super::raw::{EMPTY_CELL, EntityRaw, PaletteEntryRaw, SOLID_CELL};
@@ -18,30 +19,39 @@ use super::raw::{EMPTY_CELL, EntityRaw, PaletteEntryRaw, SOLID_CELL};
 // Sprite cell
 //-----------------------------------------------------
 
-// The checks have already passed, so the colours cannot fail to read.
-// `?` on an Option returns None early, the way `?` on a Result returns the error.
-fn sprite_cell(entry: &PaletteEntryRaw) -> Option<SpriteCell> {
+// Palette entries have already been validated.
+// Construction failures indicate internal invariant violations.
+fn sprite_cell(entry: &PaletteEntryRaw) -> SpriteCell {
     match entry {
+
         PaletteEntryRaw::Solid(color) => {
-            let bg_color = Color::from_hex(color)?;
-            Some(SpriteCell {
-                glyph: None,
+            let bg_color = Color::from_hex(color)
+                .expect("validated solid palette color");
+
+            SpriteCell {
+                glyph: Some(' '),
                 fg_color: None,
                 bg_color: Some(bg_color),
-            })
+            }
         }
+       
         PaletteEntryRaw::Cell(cell) => {
-            let fg_color = Color::from_hex(&cell.fg_color)?;
-            let bg_color = match &cell.bg_color {
-                Some(text) => Some(Color::from_hex(text)?),
-                None => None,
-            };
-            let glyph = cell.glyph.chars().next();
-            Some(SpriteCell {
-                glyph,
+            let fg_color = Color::from_hex(&cell.fg_color)
+                .expect("validated palette foreground color");
+
+            let bg_color = cell.bg_color.as_ref().map(|text| {
+                Color::from_hex(text)
+                    .expect("validated palette background color")
+            });
+
+            let glyph = cell.glyph.chars().next()
+                .expect("validated palette glyph");
+
+            SpriteCell {
+                glyph: Some(glyph),
                 fg_color: Some(fg_color),
                 bg_color,
-            })
+            }
         }
     }
 }
@@ -50,8 +60,16 @@ fn sprite_cell(entry: &PaletteEntryRaw) -> Option<SpriteCell> {
 // Build sprite
 //-----------------------------------------------------
 
-fn build_sprite(raw: &EntityRaw, width: usize, height: usize) -> Option<Grid<SpriteCell>> {
-    let mut sprite = Grid::new(width, height, SpriteCell::default());
+fn build_sprite(
+    raw: &EntityRaw,
+    width: usize,
+    height: usize,
+) -> Grid<SpriteCell> {
+    let mut sprite = Grid::new(
+        width,
+        height,
+        SpriteCell::default(),
+    );
 
     for (row_index, row) in raw.render.rows.iter().enumerate() {
         for (column_index, letter) in row.chars().enumerate() {
@@ -59,16 +77,22 @@ fn build_sprite(raw: &EntityRaw, width: usize, height: usize) -> Option<Grid<Spr
                 continue;
             }
 
-            let entry = raw.render.palette.get(&letter.to_string())?;
-            let cell = sprite_cell(entry)?;
+            let entry = raw.render.palette
+                .get(&letter.to_string())
+                .expect("validated sprite palette entry");
 
-            if let Some(slot) = sprite.get_mut((row_index, column_index)) {
-                *slot = cell;
-            }
+            let cell = sprite_cell(entry);
+
+            let pos = Position::new(row_index, column_index);
+
+            let slot = sprite.get_mut(pos)
+                .expect("validated sprite position");
+
+            *slot = cell;
         }
     }
 
-    Some(sprite)
+    sprite
 }
 
 //-----------------------------------------------------
@@ -76,16 +100,26 @@ fn build_sprite(raw: &EntityRaw, width: usize, height: usize) -> Option<Grid<Spr
 //-----------------------------------------------------
 
 // A missing collision means nothing is solid.
-fn build_collision(raw: &EntityRaw, width: usize, height: usize) -> Grid<bool> {
+fn build_collision(
+    raw: &EntityRaw,
+    width: usize,
+    height: usize,
+) -> Grid<bool> {
     let mut collision = Grid::new(width, height, false);
 
     if let Some(lines) = &raw.collision {
         for (row_index, line) in lines.iter().enumerate() {
             for (column_index, letter) in line.chars().enumerate() {
                 if letter == SOLID_CELL {
-                    if let Some(slot) = collision.get_mut((row_index, column_index)) {
-                        *slot = true;
-                    }
+                    let pos = Position::new(
+                        row_index,
+                        column_index,
+                    );
+
+                    let slot = collision.get_mut(pos)
+                        .expect("validated collision position");
+
+                    *slot = true;
                 }
             }
         }
@@ -121,12 +155,18 @@ pub fn build_entity(
         return None;
     }
 
-    // The checks passed: there is at least one row, and every row has the same width.
+    // The checks passed: there is at least one row,
+    // and every row has the same width.
     let width = raw.render.rows[0].chars().count();
     let height = raw.render.rows.len();
 
-    let sprite = build_sprite(&raw, width, height)?;
+    let sprite = build_sprite(&raw, width, height);
     let collision = build_collision(&raw, width, height);
 
-    Some(EntityDef::new(id, raw.render.layer, sprite, collision))
+    Some(EntityDef::new(
+        id,
+        raw.render.layer,
+        sprite,
+        collision,
+    ))
 }

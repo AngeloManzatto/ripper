@@ -3,7 +3,7 @@
 //-----------------------------------------------------
 
 use crate::ripper::content::defs::terrain::TerrainDef;
-use crate::ripper::content::ids::TerrainId;
+use crate::ripper::content::ids::TerrainDefId;
 use crate::ripper::content::{Registry, RegistryDefs};
 use crate::ripper::core::color::Color;
 
@@ -11,8 +11,8 @@ use crate::ripper::core::color::Color;
 // Registry
 //-----------------------------------------------------
 
-pub const EMPTY_ID: TerrainId = TerrainId::new(0);
-pub const WALL_ID: TerrainId = TerrainId::new(1);
+pub const EMPTY_ID: TerrainDefId = TerrainDefId::new(0);
+pub const WALL_ID: TerrainDefId = TerrainDefId::new(1);
 
 //-----------------------------------------------------
 // Terrains

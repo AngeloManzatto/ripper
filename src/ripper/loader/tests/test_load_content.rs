@@ -10,7 +10,7 @@ use super::fixture::{EMPTY, SNOW, WALL};
 
 use crate::ripper::content::defs::entity::EntityDef;
 use crate::ripper::content::defs::terrain::TerrainDef;
-use crate::ripper::content::ids::TerrainId;
+use crate::ripper::content::ids::TerrainDefId;
 
 //-----------------------------------------------------
 // Helpers
@@ -67,7 +67,7 @@ fn a_loaded_terrain_keeps_what_its_file_said() {
 
     let registry = load_registry(&root).unwrap();
 
-    let id: TerrainId = registry.id_of("base:wall").unwrap();
+    let id: TerrainDefId = registry.id_of("base:wall").unwrap();
     let wall = registry.get(id);
     assert_eq!(wall.glyph, Some('#'));
     assert!(!wall.walkable);
@@ -81,7 +81,7 @@ fn a_terrain_from_a_later_pack_keeps_its_own_glyph() {
 
     let registry = load_registry(&root).unwrap();
 
-    let id: TerrainId = registry.id_of("ice:snow").unwrap();
+    let id: TerrainDefId = registry.id_of("ice:snow").unwrap();
     assert_eq!(registry.get(id).glyph, Some('*'));
 }
 

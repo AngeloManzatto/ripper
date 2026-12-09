@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use crate::ripper::content::Registry;
-use crate::ripper::content::ids::TerrainId;
+use crate::ripper::content::ids::TerrainDefId;
 use crate::ripper::core::grid::Grid;
 
 use super::layout::{LayoutError, parse_layout};
@@ -17,7 +17,7 @@ use super::layout::{LayoutError, parse_layout};
 #[derive(Debug)]
 pub struct Level {
     registry: Arc<Registry>,
-    terrain: Grid<TerrainId>,
+    terrain: Grid<TerrainDefId>,
 }
 
 impl Level {
@@ -30,7 +30,7 @@ impl Level {
         &self.registry
     }
 
-    pub fn terrain(&self) -> &Grid<TerrainId> {
+    pub fn terrain(&self) -> &Grid<TerrainDefId> {
         &self.terrain
     }
 }

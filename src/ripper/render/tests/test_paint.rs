@@ -7,9 +7,10 @@ use std::sync::Arc;
 use super::super::frame::{Cell, blank_frame};
 use super::super::paint::paint_terrain;
 
-use crate::ripper::content::ids::TerrainId;
+use crate::ripper::content::ids::TerrainDefId;
 use crate::ripper::content::{Registry, RegistryDefs};
 use crate::ripper::core::color::Color;
+use crate::ripper::core::position::Position;
 use crate::ripper::core::grid::Grid;
 use crate::ripper::test_support::{EMPTY_ID, WALL_ID, base_registry, empty, void, wall};
 
@@ -30,23 +31,23 @@ fn a_cell_takes_its_glyph_and_both_colors_from_its_terrain() {
     paint_terrain(&mut frame, &grid, &registry);
 
     let expected = Cell::new('#', Color::new(200, 200, 200), Color::new(48, 48, 48));
-    assert_eq!(frame.get((0, 0)), Some(&expected));
+    assert_eq!(frame.get(Position::new(0, 0)), Some(&expected));
 }
 
 #[test]
 fn every_cell_follows_its_own_terrain() {
     let registry = base_registry();
     let mut grid = Grid::new(2, 2, EMPTY_ID);
-    *grid.get_mut((0, 1)).unwrap() = WALL_ID;
-    *grid.get_mut((1, 0)).unwrap() = WALL_ID;
+    *grid.get_mut(Position::new(0, 1)).unwrap() = WALL_ID;
+    *grid.get_mut(Position::new(1, 0)).unwrap() = WALL_ID;
     let mut frame = blank_frame(2, 2);
 
     paint_terrain(&mut frame, &grid, &registry);
 
-    assert_eq!(frame.get((0, 0)).unwrap().glyph, '.');
-    assert_eq!(frame.get((0, 1)).unwrap().glyph, '#');
-    assert_eq!(frame.get((1, 0)).unwrap().glyph, '#');
-    assert_eq!(frame.get((1, 1)).unwrap().glyph, '.');
+    assert_eq!(frame.get(Position::new(0, 0)).unwrap().glyph, '.');
+    assert_eq!(frame.get(Position::new(0, 1)).unwrap().glyph, '#');
+    assert_eq!(frame.get(Position::new(1, 0)).unwrap().glyph, '#');
+    assert_eq!(frame.get(Position::new(1, 1)).unwrap().glyph, '.');
 }
 
 #[test]
@@ -55,12 +56,12 @@ fn a_terrain_without_a_glyph_is_a_space_that_keeps_its_colors() {
         terrains: vec![empty(), wall(), void()],
         ..Default::default()
     });
-    let grid = Grid::new(1, 1, TerrainId::new(2));
+    let grid = Grid::new(1, 1, TerrainDefId::new(2));
     let mut frame = blank_frame(1, 1);
 
     paint_terrain(&mut frame, &grid, &registry);
 
-    let cell = frame.get((0, 0)).unwrap();
+    let cell = frame.get(Position::new(0, 0)).unwrap();
     assert_eq!(cell.glyph, ' ');
     assert_eq!(cell.bg_color, void().bg_color);
 }
@@ -71,12 +72,12 @@ fn the_cells_follow_the_registry_not_the_number() {
         terrains: vec![wall(), empty()],
         ..Default::default()
     });
-    let grid = Grid::new(1, 1, TerrainId::new(0));
+    let grid = Grid::new(1, 1, TerrainDefId::new(0));
     let mut frame = blank_frame(1, 1);
 
     paint_terrain(&mut frame, &grid, &swapped);
 
-    assert_eq!(frame.get((0, 0)).unwrap().glyph, '#');
+    assert_eq!(frame.get(Position::new(0, 0)).unwrap().glyph, '#');
 }
 
 #[test]
@@ -84,11 +85,11 @@ fn drawing_replaces_what_was_in_the_frame() {
     let registry = base_registry();
     let grid = Grid::new(1, 1, EMPTY_ID);
     let mut frame = blank_frame(1, 1);
-    *frame.get_mut((0, 0)).unwrap() = Cell::new('X', Color::new(1, 2, 3), Color::new(4, 5, 6));
+    *frame.get_mut(Position::new(0, 0)).unwrap() = Cell::new('X', Color::new(1, 2, 3), Color::new(4, 5, 6));
 
     paint_terrain(&mut frame, &grid, &registry);
 
-    assert_eq!(frame.get((0, 0)).unwrap().glyph, '.');
+    assert_eq!(frame.get(Position::new(0, 0)).unwrap().glyph, '.');
 }
 
 #[test]
@@ -99,9 +100,9 @@ fn cells_beyond_the_terrain_are_left_alone() {
 
     paint_terrain(&mut frame, &grid, &registry);
 
-    assert_eq!(frame.get((1, 1)).unwrap().glyph, '#');
-    assert_eq!(frame.get((2, 2)), Some(&Cell::blank()));
-    assert_eq!(frame.get((0, 2)), Some(&Cell::blank()));
+    assert_eq!(frame.get(Position::new(1, 1)).unwrap().glyph, '#');
+    assert_eq!(frame.get(Position::new(2, 2)), Some(&Cell::blank()));
+    assert_eq!(frame.get(Position::new(0, 2)), Some(&Cell::blank()));
 }
 
 #[test]

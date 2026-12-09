@@ -227,3 +227,37 @@ fn errors_from_other_files_do_not_stop_a_good_file() {
     assert!(def.is_some());
     assert_eq!(errors.len(), 1);
 }
+
+//-----------------------------------------------------
+// Error accumulation
+//-----------------------------------------------------
+
+#[test]
+fn valid_terrain_builds_with_preexisting_errors() {
+    let text = r##"{
+        "glyph": ".",
+        "fg_color": "#404040",
+        "bg_color": "#101010",
+        "walkable": true,
+        "transparent": true
+    }"##;
+
+    let mut errors = vec![
+        FileError::new(
+            Path::new("previous.json").to_path_buf(),
+            format!("previous definition error"),
+        ),
+    ];
+
+    let previous_errors = errors.clone();
+
+    let def = build_terrain(
+        text,
+        String::from("base:test"),
+        Path::new("test.json"),
+        &mut errors,
+    );
+
+    assert!(def.is_some());
+    assert_eq!(errors, previous_errors);
+}

@@ -6,8 +6,9 @@ use std::collections::HashMap;
 
 use crate::ripper::content::Registry;
 use crate::ripper::content::defs::terrain::TerrainDef;
-use crate::ripper::content::ids::TerrainId;
+use crate::ripper::content::ids::TerrainDefId;
 use crate::ripper::core::grid::Grid;
+use crate::ripper::core::position::Position;
 
 //-----------------------------------------------------
 // Layout Error
@@ -33,12 +34,12 @@ pub enum LayoutError {
 //-----------------------------------------------------
 
 /// Which terrain each glyph writes. Terrains without a glyph cannot be written in text.
-fn terrains_by_glyph(registry: &Registry) -> HashMap<char, TerrainId> {
+fn terrains_by_glyph(registry: &Registry) -> HashMap<char, TerrainDefId> {
     let mut by_glyph = HashMap::new();
 
     for (position, terrain) in registry.table::<TerrainDef>().iter().enumerate() {
         if let Some(glyph) = terrain.glyph {
-            by_glyph.insert(glyph, TerrainId::from_position(position));
+            by_glyph.insert(glyph, TerrainDefId::from_position(position));
         }
     }
 
@@ -52,7 +53,7 @@ fn terrains_by_glyph(registry: &Registry) -> HashMap<char, TerrainId> {
 pub fn parse_layout(
     text: &str,
     registry: &Registry,
-) -> Result<Grid<TerrainId>, Vec<LayoutError>> {
+) -> Result<Grid<TerrainDefId>, Vec<LayoutError>> {
     // Extract lines into a vector of strings
     let rows: Vec<&str> = text.lines().collect();
 
@@ -63,7 +64,7 @@ pub fn parse_layout(
 
     let by_glyph = terrains_by_glyph(registry);
     let width = rows[0].chars().count();
-    let mut grid = Grid::new(width, rows.len(), TerrainId::new(0));
+    let mut grid = Grid::new(width, rows.len(), TerrainDefId::new(0));
     let mut errors = Vec::new();
 
     for (row, line) in rows.iter().enumerate() {
@@ -79,7 +80,7 @@ pub fn parse_layout(
         for (col, glyph) in line.chars().enumerate() {
             match by_glyph.get(&glyph) {
                 Some(&id) => {
-                    if let Some(cell) = grid.get_mut((row, col)) {
+                    if let Some(cell) = grid.get_mut(Position::new(row, col)) {
                         *cell = id;
                     }
                 }

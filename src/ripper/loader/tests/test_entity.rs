@@ -525,3 +525,534 @@ fn a_good_palette_adds_no_errors() {
     assert_eq!(errors.len(), 1);
     assert!(errors[0].message.contains("layer"));
 }
+
+//-----------------------------------------------------
+// Missing palette entries
+//-----------------------------------------------------
+
+#[test]
+fn a_missing_palette_entry_is_an_error() {
+    let text = r##"{
+        "render": {
+            "layer": 1,
+            "palette": {
+                "a": "#ffffff"
+            },
+            "rows": ["ab"]
+        }
+    }"##;
+
+    let mut errors = Vec::new();
+
+    let def = build_entity(
+        text,
+        String::from("base:test"),
+        Path::new("test.json"),
+        &mut errors,
+    );
+
+    assert!(def.is_none());
+    assert_eq!(errors.len(), 1);
+    assert_eq!(
+        errors[0].message,
+        "row 1, column 2: `b` is not in the palette"
+    );
+}
+
+#[test]
+fn a_repeated_missing_palette_entry_is_reported_once() {
+    let text = r##"{
+        "render": {
+            "layer": 1,
+            "palette": {
+                "a": "#ffffff"
+            },
+            "rows": ["abb", "bab"]
+        }
+    }"##;
+
+    let mut errors = Vec::new();
+
+    let def = build_entity(
+        text,
+        String::from("base:test"),
+        Path::new("test.json"),
+        &mut errors,
+    );
+
+    assert!(def.is_none());
+    assert_eq!(errors.len(), 1);
+    assert_eq!(
+        errors[0].message,
+        "row 1, column 2: `b` is not in the palette"
+    );
+}
+
+#[test]
+fn distinct_missing_palette_entries_are_reported() {
+    let text = r##"{
+        "render": {
+            "layer": 1,
+            "palette": {
+                "a": "#ffffff"
+            },
+            "rows": ["abb.", "cac."]
+        }
+    }"##;
+
+    let mut errors = Vec::new();
+
+    let def = build_entity(
+        text,
+        String::from("base:test"),
+        Path::new("test.json"),
+        &mut errors,
+    );
+
+    assert!(def.is_none());
+    assert_eq!(errors.len(), 2);
+
+    assert_eq!(
+        errors[0].message,
+        "row 1, column 2: `b` is not in the palette"
+    );
+
+    assert_eq!(
+        errors[1].message,
+        "row 2, column 1: `c` is not in the palette"
+    );
+}
+
+#[test]
+fn empty_cells_do_not_require_palette_entries() {
+    let text = r##"{
+        "render": {
+            "layer": 1,
+            "palette": {
+                "a": "#ffffff"
+            },
+            "rows": ["a.", ".a"]
+        }
+    }"##;
+
+    let mut errors = Vec::new();
+
+    let def = build_entity(
+        text,
+        String::from("base:test"),
+        Path::new("test.json"),
+        &mut errors,
+    );
+
+    assert!(def.is_some());
+    assert!(errors.is_empty());
+}
+
+#[test]
+fn an_entirely_empty_sprite_accepts_an_empty_palette() {
+    let text = r##"{
+        "render": {
+            "layer": 1,
+            "palette": {},
+            "rows": ["..", ".."]
+        }
+    }"##;
+
+    let mut errors = Vec::new();
+
+    let def = build_entity(
+        text,
+        String::from("base:test"),
+        Path::new("test.json"),
+        &mut errors,
+    );
+
+    assert!(def.is_some());
+    assert!(errors.is_empty());
+}
+
+//-----------------------------------------------------
+// Collision mask dimensions
+//-----------------------------------------------------
+
+#[test]
+fn collision_with_too_few_rows_is_an_error() {
+    let text = r##"{
+        "render": {
+            "layer": 1,
+            "palette": {
+                "a": "#ffffff"
+            },
+            "rows": ["aa", "aa"]
+        },
+        "collision": ["xx"]
+    }"##;
+
+    let mut errors = Vec::new();
+
+    let def = build_entity(
+        text,
+        String::from("base:test"),
+        Path::new("test.json"),
+        &mut errors,
+    );
+
+    assert!(def.is_none());
+    assert_eq!(errors.len(), 1);
+    assert_eq!(
+        errors[0].message,
+        "collision has 1 rows, but render.rows has 2"
+    );
+}
+
+#[test]
+fn collision_with_too_many_rows_is_an_error() {
+    let text = r##"{
+        "render": {
+            "layer": 1,
+            "palette": {
+                "a": "#ffffff"
+            },
+            "rows": ["aa", "aa"]
+        },
+        "collision": ["xx", "xx", "xx"]
+    }"##;
+
+    let mut errors = Vec::new();
+
+    let def = build_entity(
+        text,
+        String::from("base:test"),
+        Path::new("test.json"),
+        &mut errors,
+    );
+
+    assert!(def.is_none());
+    assert_eq!(errors.len(), 1);
+    assert_eq!(
+        errors[0].message,
+        "collision has 3 rows, but render.rows has 2"
+    );
+}
+
+#[test]
+fn collision_with_a_short_row_is_an_error() {
+    let text = r##"{
+        "render": {
+            "layer": 1,
+            "palette": {
+                "a": "#ffffff"
+            },
+            "rows": ["aa", "aa"]
+        },
+        "collision": ["xx", "x"]
+    }"##;
+
+    let mut errors = Vec::new();
+
+    let def = build_entity(
+        text,
+        String::from("base:test"),
+        Path::new("test.json"),
+        &mut errors,
+    );
+
+    assert!(def.is_none());
+    assert_eq!(errors.len(), 1);
+    assert_eq!(
+        errors[0].message,
+        "collision row 2 is 1 wide, but the sprite is 2 wide"
+    );
+}
+
+#[test]
+fn collision_with_a_long_row_is_an_error() {
+    let text = r##"{
+        "render": {
+            "layer": 1,
+            "palette": {
+                "a": "#ffffff"
+            },
+            "rows": ["aa", "aa"]
+        },
+        "collision": ["xxx", "xx"]
+    }"##;
+
+    let mut errors = Vec::new();
+
+    let def = build_entity(
+        text,
+        String::from("base:test"),
+        Path::new("test.json"),
+        &mut errors,
+    );
+
+    assert!(def.is_none());
+    assert_eq!(errors.len(), 1);
+    assert_eq!(
+        errors[0].message,
+        "collision row 1 is 3 wide, but the sprite is 2 wide"
+    );
+}
+
+#[test]
+fn collision_reports_all_incorrect_row_widths() {
+    let text = r##"{
+        "render": {
+            "layer": 1,
+            "palette": {
+                "a": "#ffffff"
+            },
+            "rows": ["aa", "aa"]
+        },
+        "collision": ["x", "xxx"]
+    }"##;
+
+    let mut errors = Vec::new();
+
+    let def = build_entity(
+        text,
+        String::from("base:test"),
+        Path::new("test.json"),
+        &mut errors,
+    );
+
+    assert!(def.is_none());
+    assert_eq!(errors.len(), 2);
+
+    assert_eq!(
+        errors[0].message,
+        "collision row 1 is 1 wide, but the sprite is 2 wide"
+    );
+
+    assert_eq!(
+        errors[1].message,
+        "collision row 2 is 3 wide, but the sprite is 2 wide"
+    );
+}
+
+#[test]
+fn explicitly_empty_collision_is_an_error() {
+    let text = r##"{
+        "render": {
+            "layer": 1,
+            "palette": {
+                "a": "#ffffff"
+            },
+            "rows": ["aa", "aa"]
+        },
+        "collision": []
+    }"##;
+
+    let mut errors = Vec::new();
+
+    let def = build_entity(
+        text,
+        String::from("base:test"),
+        Path::new("test.json"),
+        &mut errors,
+    );
+
+    assert!(def.is_none());
+    assert_eq!(errors.len(), 1);
+    assert_eq!(
+        errors[0].message,
+        "collision has 0 rows, but render.rows has 2"
+    );
+}
+
+//-----------------------------------------------------
+// Invalid collision characters
+//-----------------------------------------------------
+
+#[test]
+fn invalid_collision_character_is_an_error() {
+    let text = r##"{
+        "render": {
+            "layer": 1,
+            "palette": {
+                "a": "#ffffff"
+            },
+            "rows": ["aa"]
+        },
+        "collision": ["x?"]
+    }"##;
+
+    let mut errors = Vec::new();
+
+    let def = build_entity(
+        text,
+        String::from("base:test"),
+        Path::new("test.json"),
+        &mut errors,
+    );
+
+    assert!(def.is_none());
+    assert_eq!(errors.len(), 1);
+    assert_eq!(
+        errors[0].message,
+        "collision row 1, column 2: `?` must be `x` or `.`"
+    );
+}
+
+#[test]
+fn repeated_invalid_collision_character_is_reported_once() {
+    let text = r##"{
+        "render": {
+            "layer": 1,
+            "palette": {
+                "a": "#ffffff"
+            },
+            "rows": ["aaa", "aaa"]
+        },
+        "collision": ["x??", "?x?"]
+    }"##;
+
+    let mut errors = Vec::new();
+
+    let def = build_entity(
+        text,
+        String::from("base:test"),
+        Path::new("test.json"),
+        &mut errors,
+    );
+
+    assert!(def.is_none());
+    assert_eq!(errors.len(), 1);
+    assert_eq!(
+        errors[0].message,
+        "collision row 1, column 2: `?` must be `x` or `.`"
+    );
+}
+
+#[test]
+fn distinct_invalid_collision_characters_are_reported() {
+    let text = r##"{
+        "render": {
+            "layer": 1,
+            "palette": {
+                "a": "#ffffff"
+            },
+            "rows": ["aaaa", "aaaa"]
+        },
+        "collision": ["xaa.", "bxb."]
+    }"##;
+
+    let mut errors = Vec::new();
+
+    let def = build_entity(
+        text,
+        String::from("base:test"),
+        Path::new("test.json"),
+        &mut errors,
+    );
+
+    assert!(def.is_none());
+    assert_eq!(errors.len(), 2);
+
+    assert_eq!(
+        errors[0].message,
+        "collision row 1, column 2: `a` must be `x` or `.`"
+    );
+
+    assert_eq!(
+        errors[1].message,
+        "collision row 2, column 1: `b` must be `x` or `.`"
+    );
+}
+
+#[test]
+fn uppercase_collision_character_is_an_error() {
+    let text = r##"{
+        "render": {
+            "layer": 1,
+            "palette": {
+                "a": "#ffffff"
+            },
+            "rows": ["aa"]
+        },
+        "collision": ["xX"]
+    }"##;
+
+    let mut errors = Vec::new();
+
+    let def = build_entity(
+        text,
+        String::from("base:test"),
+        Path::new("test.json"),
+        &mut errors,
+    );
+
+    assert!(def.is_none());
+    assert_eq!(errors.len(), 1);
+    assert_eq!(
+        errors[0].message,
+        "collision row 1, column 2: `X` must be `x` or `.`"
+    );
+}
+
+#[test]
+fn whitespace_collision_character_is_an_error() {
+    let text = r##"{
+        "render": {
+            "layer": 1,
+            "palette": {
+                "a": "#ffffff"
+            },
+            "rows": ["aa"]
+        },
+        "collision": ["x "]
+    }"##;
+
+    let mut errors = Vec::new();
+
+    let def = build_entity(
+        text,
+        String::from("base:test"),
+        Path::new("test.json"),
+        &mut errors,
+    );
+
+    assert!(def.is_none());
+    assert_eq!(errors.len(), 1);
+    assert_eq!(
+        errors[0].message,
+        "collision row 1, column 2: ` ` must be `x` or `.`"
+    );
+}
+
+#[test]
+fn collision_reports_dimension_and_character_errors() {
+    let text = r##"{
+        "render": {
+            "layer": 1,
+            "palette": {
+                "a": "#ffffff"
+            },
+            "rows": ["aa"]
+        },
+        "collision": ["xx?"]
+    }"##;
+
+    let mut errors = Vec::new();
+
+    let def = build_entity(
+        text,
+        String::from("base:test"),
+        Path::new("test.json"),
+        &mut errors,
+    );
+
+    assert!(def.is_none());
+    assert_eq!(errors.len(), 2);
+
+    assert_eq!(
+        errors[0].message,
+        "collision row 1 is 3 wide, but the sprite is 2 wide"
+    );
+
+    assert_eq!(
+        errors[1].message,
+        "collision row 1, column 3: `?` must be `x` or `.`"
+    );
+}

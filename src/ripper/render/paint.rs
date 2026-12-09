@@ -2,10 +2,11 @@
 // Libraries
 //-----------------------------------------------------
 
-use crate::ripper::content::ids::TerrainId;
+use crate::ripper::content::ids::TerrainDefId;
 use crate::ripper::content::sprite::SpriteCell;
 use crate::ripper::content::Registry;
 use crate::ripper::core::grid::Grid;
+use crate::ripper::core::position::Position;
 use crate::ripper::world::level::Level;
 
 use super::frame::{Cell, Frame, blank_frame};
@@ -14,7 +15,7 @@ use super::frame::{Cell, Frame, blank_frame};
 // Draw terrain
 //-----------------------------------------------------
 
-pub fn paint_terrain(frame: &mut Frame, grid: &Grid<TerrainId>, registry: &Registry) {
+pub fn paint_terrain(frame: &mut Frame, grid: &Grid<TerrainDefId>, registry: &Registry) {
     assert!(
         frame.width() >= grid.width() && frame.height() >= grid.height(),
         "the frame must be at least as large as the terrain grid",
@@ -22,13 +23,13 @@ pub fn paint_terrain(frame: &mut Frame, grid: &Grid<TerrainId>, registry: &Regis
 
     for row in 0..grid.height() {
         for col in 0..grid.width() {
-            let id = grid.get((row, col)).expect("cell inside the grid");
+            let id = grid.get(Position::new(row, col)).expect("cell inside the grid");
             let terrain = registry.get(*id);
 
             let glyph = terrain.glyph.unwrap_or(' ');
             let cell = Cell::new(glyph, terrain.fg_color, terrain.bg_color);
 
-            *frame.get_mut((row, col)).expect("cell inside the frame") = cell;
+            *frame.get_mut(Position::new(row, col)).expect("cell inside the frame") = cell;
         }
     }
 }
