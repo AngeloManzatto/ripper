@@ -6,6 +6,9 @@
 // Libraries
 //-----------------------------------------------------
 
+pub mod ids;
+pub mod entity;
+pub mod entity_store;
 pub mod layout;
 pub mod level;
 

@@ -2,6 +2,8 @@
 // Libraries
 //-----------------------------------------------------
 
+pub mod test_runtime_id;
+pub mod test_store;
 pub mod test_color;
 pub mod test_error;
 pub mod test_file;
