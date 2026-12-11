@@ -7,6 +7,8 @@ use std::fmt;
 use std::hash::{Hash, Hasher};
 use std::marker::PhantomData;
 
+use crate::ripper::core::namespace::{NamespaceId, NamespaceToken};
+
 //-----------------------------------------------------
 // RuntimeId
 //-----------------------------------------------------
@@ -14,24 +16,29 @@ use std::marker::PhantomData;
 ///
 /// Identities of different object kinds are incompatible.
 ///
-/// ```compile_fail
+/// ```compile_fail,E0308
 /// use ripper::ripper::core::runtime_id::RuntimeId;
+/// use ripper::ripper::core::namespace::NamespaceAuthority;
 ///
 /// struct Entity;
 /// struct Sound;
 ///
-/// let entity_id = RuntimeId::<Entity>::new(42);
-/// let sound_id = RuntimeId::<Sound>::new(42);
+/// let mut authority = NamespaceAuthority::new();
+/// let namespace = authority.allocate().unwrap().id();
+/// let entity_id = RuntimeId::<Entity>::new(namespace, 42);
+/// let sound_id = RuntimeId::<Sound>::new(namespace, 42);
 ///
 /// assert_eq!(entity_id, sound_id);
 /// ```
-/// 
+///
 /// A strongly typed identity for an individual
 /// runtime object.
 ///
 /// The type parameter distinguishes identities
 /// belonging to different runtime object kinds.
+/// The namespace distinguishes independent allocation domains.
 pub struct RuntimeId<T> {
+    namespace: NamespaceId,
     value: u64,
     kind: PhantomData<fn() -> T>,
 }
@@ -41,11 +48,17 @@ pub struct RuntimeId<T> {
 //-----------------------------------------------------
 
 impl<T> RuntimeId<T> {
-    pub const fn new(value: u64) -> Self {
+    /// Constructs an identity value, not an allocation.
+    pub const fn new(namespace: NamespaceId, value: u64) -> Self {
         Self {
+            namespace,
             value,
             kind: PhantomData,
         }
+    }
+
+    pub const fn namespace(self) -> NamespaceId {
+        self.namespace
     }
 
     pub const fn value(self) -> u64 {
@@ -75,7 +88,7 @@ impl<T> Copy for RuntimeId<T> {}
 
 impl<T> PartialEq for RuntimeId<T> {
     fn eq(&self, other: &Self) -> bool {
-        self.value == other.value
+        self.namespace == other.namespace && self.value == other.value
     }
 }
 
@@ -91,6 +104,7 @@ impl<T> Eq for RuntimeId<T> {}
 
 impl<T> Hash for RuntimeId<T> {
     fn hash<H: Hasher>(&self, state: &mut H) {
+        self.namespace.hash(state);
         self.value.hash(state);
     }
 }
@@ -111,7 +125,9 @@ impl<T> PartialOrd for RuntimeId<T> {
 
 impl<T> Ord for RuntimeId<T> {
     fn cmp(&self, other: &Self) -> Ordering {
-        self.value.cmp(&other.value)
+        self.namespace
+            .cmp(&other.namespace)
+            .then_with(|| self.value.cmp(&other.value))
     }
 }
 
@@ -121,8 +137,9 @@ impl<T> Ord for RuntimeId<T> {
 
 impl<T> fmt::Debug for RuntimeId<T> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_tuple("RuntimeId")
-            .field(&self.value)
+        f.debug_struct("RuntimeId")
+            .field("namespace", &self.namespace)
+            .field("value", &self.value)
             .finish()
     }
 }
@@ -139,27 +156,44 @@ impl<T> fmt::Debug for RuntimeId<T> {
 ///     RuntimeId,
 ///     IdAllocator,
 /// };
+/// use ripper::ripper::core::namespace::NamespaceAuthority;
 ///
 /// struct Entity;
 ///
-/// let mut allocator = IdAllocator::<Entity>::new();
+/// let mut authority = NamespaceAuthority::new();
+/// let token = authority.allocate().unwrap();
+/// let namespace = token.id();
+/// let mut allocator = IdAllocator::<Entity>::new(token);
 ///
 /// assert_eq!(
 ///     allocator.allocate(),
-///     Some(RuntimeId::new(0))
+///     Some(RuntimeId::new(namespace, 0))
 /// );
 ///
 /// assert_eq!(
 ///     allocator.allocate(),
-///     Some(RuntimeId::new(1))
+///     Some(RuntimeId::new(namespace, 1))
 /// );
 /// ```
-/// 
+///
+/// A token can initialize only one allocator.
+///
+/// ```compile_fail,E0382
+/// use ripper::ripper::core::namespace::NamespaceAuthority;
+/// use ripper::ripper::core::runtime_id::IdAllocator;
+///
+/// let mut authority = NamespaceAuthority::new();
+/// let token = authority.allocate().unwrap();
+/// let _a = IdAllocator::<String>::new(token);
+/// let _b = IdAllocator::<String>::new(token);
+/// ```
+///
 /// Allocates sequential, strongly typed runtime identities.
 ///
 /// Allocated identities are never reused during the
 /// lifetime of this allocator.
 pub struct IdAllocator<T> {
+    namespace: NamespaceId,
     next: Option<u64>,
     kind: PhantomData<fn() -> T>,
 }
@@ -169,11 +203,16 @@ pub struct IdAllocator<T> {
 //-----------------------------------------------------
 
 impl<T> IdAllocator<T> {
-    pub const fn new() -> Self {
+    pub fn new(token: NamespaceToken) -> Self {
         Self {
+            namespace: token.id(),
             next: Some(0),
             kind: PhantomData,
         }
+    }
+
+    pub const fn namespace(&self) -> NamespaceId {
+        self.namespace
     }
 
     /// Allocates the next available runtime identity.
@@ -184,17 +223,19 @@ impl<T> IdAllocator<T> {
 
         self.next = value.checked_add(1);
 
-        Some(RuntimeId::new(value))
+        Some(RuntimeId::new(self.namespace, value))
     }
-}
 
-//-----------------------------------------------------
-// IdAllocator Default
-//-----------------------------------------------------
-
-impl<T> Default for IdAllocator<T> {
-    fn default() -> Self {
-        Self::new()
+    /// Creates an allocator with a specific allocation state.
+    ///
+    /// Available only during unit testing.
+    #[cfg(test)]
+    pub(crate) fn with_next(token: NamespaceToken, next: Option<u64>) -> Self {
+        Self {
+            namespace: token.id(),
+            next,
+            kind: PhantomData,
+        }
     }
 }
 
@@ -205,6 +246,7 @@ impl<T> Default for IdAllocator<T> {
 impl<T> fmt::Debug for IdAllocator<T> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("IdAllocator")
+            .field("namespace", &self.namespace)
             .field("next", &self.next)
             .finish()
     }
@@ -217,37 +259,36 @@ impl<T> fmt::Debug for IdAllocator<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ripper::core::namespace::NamespaceAuthority;
 
     struct TestObject;
 
     #[test]
     fn allocator_can_allocate_the_maximum_identity() {
-        let mut allocator = IdAllocator::<TestObject> {
-            next: Some(u64::MAX),
-            kind: PhantomData,
-        };
+        let mut authority = NamespaceAuthority::new();
+        let token = authority.allocate().unwrap();
+        let mut allocator = IdAllocator::<TestObject>::with_next(token, Some(u64::MAX));
 
         assert_eq!(
             allocator.allocate(),
-            Some(RuntimeId::new(u64::MAX))
+            Some(RuntimeId::new(allocator.namespace(), u64::MAX))
         );
     }
 
     #[test]
     fn allocator_handles_exhaustion() {
-        let mut allocator = IdAllocator::<TestObject> {
-            next: Some(u64::MAX - 1),
-            kind: PhantomData,
-        };
+        let mut authority = NamespaceAuthority::new();
+        let token = authority.allocate().unwrap();
+        let mut allocator = IdAllocator::<TestObject>::with_next(token, Some(u64::MAX - 1));
 
         assert_eq!(
             allocator.allocate(),
-            Some(RuntimeId::new(u64::MAX - 1))
+            Some(RuntimeId::new(allocator.namespace(), u64::MAX - 1))
         );
 
         assert_eq!(
             allocator.allocate(),
-            Some(RuntimeId::new(u64::MAX))
+            Some(RuntimeId::new(allocator.namespace(), u64::MAX))
         );
 
         assert_eq!(allocator.allocate(), None);
@@ -255,10 +296,9 @@ mod tests {
 
     #[test]
     fn exhausted_allocator_remains_exhausted() {
-        let mut allocator = IdAllocator::<TestObject> {
-            next: None,
-            kind: PhantomData,
-        };
+        let mut authority = NamespaceAuthority::new();
+        let token = authority.allocate().unwrap();
+        let mut allocator = IdAllocator::<TestObject>::with_next(token, None);
 
         for _ in 0..10 {
             assert_eq!(allocator.allocate(), None);

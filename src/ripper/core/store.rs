@@ -4,6 +4,8 @@
 
 use std::collections::BTreeMap;
 
+use crate::ripper::core::namespace::{NamespaceId, NamespaceToken};
+
 use crate::ripper::core::runtime_id::{
     RuntimeId,
     IdAllocator,
@@ -18,10 +20,10 @@ use crate::ripper::core::runtime_id::{
 ///
 /// ```
 /// use ripper::ripper::core::store::Store;
+/// use ripper::ripper::core::namespace::NamespaceAuthority;
 ///
-/// struct Entity;
-///
-/// let mut store = Store::<String>::new();
+/// let mut authority = NamespaceAuthority::new();
+/// let mut store = Store::<String>::new(authority.allocate().unwrap());
 ///
 /// let old_id = store.insert(String::from("Dragon")).unwrap();
 ///
@@ -34,11 +36,22 @@ use crate::ripper::core::runtime_id::{
 ///
 /// assert_ne!(old_id, new_id);
 /// ```
-/// 
+///
 /// Owns runtime objects and manages their identities.
 ///
 /// Each store maintains an independent identity
-/// namespace for its object kind.
+/// namespace for its object kind. Foreign identities never
+/// resolve to local objects.
+///
+/// ```compile_fail,E0382
+/// use ripper::ripper::core::namespace::NamespaceAuthority;
+/// use ripper::ripper::core::store::Store;
+///
+/// let mut authority = NamespaceAuthority::new();
+/// let token = authority.allocate().unwrap();
+/// let _a = Store::<String>::new(token);
+/// let _b = Store::<String>::new(token);
+/// ```
 #[derive(Debug)]
 pub struct Store<T> {
     allocator: IdAllocator<T>,
@@ -50,11 +63,15 @@ pub struct Store<T> {
 //-----------------------------------------------------
 
 impl<T> Store<T> {
-    pub fn new() -> Self {
+    pub fn new(token: NamespaceToken) -> Self {
         Self {
-            allocator: IdAllocator::new(),
+            allocator: IdAllocator::new(token),
             objects: BTreeMap::new(),
         }
+    }
+
+    pub const fn namespace(&self) -> NamespaceId {
+        self.allocator.namespace()
     }
 
     pub fn len(&self) -> usize {
@@ -91,7 +108,7 @@ impl<T> Store<T> {
 
     /// Removes an object and returns its ownership.
     ///
-    /// Returns None if the identity does not exist.
+    /// Returns None if the identity does not exist or is foreign.
     ///
     /// Removed identities are never reused during the
     /// lifetime of this store.
@@ -141,12 +158,124 @@ impl<T> Store<T> {
 }
 
 //-----------------------------------------------------
-// Store Default
+// Tests
 //-----------------------------------------------------
 
-impl<T> Default for Store<T> {
-    fn default() -> Self {
-        Self::new()
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ripper::core::namespace::NamespaceAuthority;
+
+    fn namespace_token() -> NamespaceToken {
+        NamespaceAuthority::new().allocate().unwrap()
+    }
+
+    #[test]
+    fn exhausted_store_returns_original_object() {
+        let mut store = Store::<String> {
+            allocator: IdAllocator::with_next(namespace_token(), None),
+            objects: BTreeMap::new(),
+        };
+
+        let object = String::from("Dragon");
+
+        let result = store.insert(object);
+
+        assert_eq!(
+            result,
+            Err(String::from("Dragon"))
+        );
+
+        assert!(store.is_empty());
+    }
+
+    #[test]
+    fn store_can_allocate_maximum_identity() {
+        let mut store = Store::<String> {
+            allocator: IdAllocator::with_next(
+                namespace_token(),
+                Some(u64::MAX)
+            ),
+            objects: BTreeMap::new(),
+        };
+
+        let id = store
+            .insert(String::from("Dragon"))
+            .unwrap();
+
+        assert_eq!(id.value(), u64::MAX);
+        assert_eq!(store.len(), 1);
+        assert_eq!(store.get(id).unwrap(), "Dragon");
+    }
+
+    #[test]
+    fn failed_insertion_preserves_existing_objects() {
+        let mut store = Store::<String> {
+            allocator: IdAllocator::with_next(
+                namespace_token(),
+                Some(u64::MAX)
+            ),
+            objects: BTreeMap::new(),
+        };
+
+        let id = store
+            .insert(String::from("Dragon"))
+            .unwrap();
+
+        let result = store.insert(
+            String::from("Goblin")
+        );
+
+        assert_eq!(
+            result,
+            Err(String::from("Goblin"))
+        );
+
+        assert_eq!(store.len(), 1);
+        assert_eq!(store.get(id).unwrap(), "Dragon");
+    }
+
+    #[test]
+    fn exhausted_store_remains_exhausted() {
+        let mut store = Store::<String> {
+            allocator: IdAllocator::with_next(namespace_token(), None),
+            objects: BTreeMap::new(),
+        };
+
+        for _ in 0..100 {
+            assert!(
+                store.insert(String::from("Goblin"))
+                    .is_err()
+            );
+        }
+
+        assert!(store.is_empty());
+    }
+
+    #[test]
+    fn removal_does_not_restore_exhausted_identity_space() {
+        let mut store = Store::<String> {
+            allocator: IdAllocator::with_next(
+                namespace_token(),
+                Some(u64::MAX)
+            ),
+            objects: BTreeMap::new(),
+        };
+
+        let id = store
+            .insert(String::from("Dragon"))
+            .unwrap();
+
+        let dragon = store.remove(id).unwrap();
+
+        assert!(store.is_empty());
+
+        assert_eq!(
+            store.insert(dragon),
+            Err(String::from("Dragon"))
+        );
+
+        assert!(store.is_empty());
+        assert!(!store.contains(id));
     }
 }
-

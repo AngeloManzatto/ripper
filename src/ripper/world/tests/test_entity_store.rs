@@ -2,6 +2,11 @@
 // Libraries
 //-----------------------------------------------------
 
+use crate::ripper::core::namespace::{
+    NamespaceAuthority,
+    NamespaceToken,
+};
+
 use crate::ripper::content::ids::EntityDefId;
 use crate::ripper::core::position::Position;
 
@@ -10,12 +15,20 @@ use crate::ripper::world::ids::EntityId;
 use crate::ripper::world::entity_store::EntityStore;
 
 //-----------------------------------------------------
+// Test helpers
+//-----------------------------------------------------
+
+fn namespace_token() -> NamespaceToken {
+    NamespaceAuthority::new().allocate().unwrap()
+}
+
+//-----------------------------------------------------
 // EntityStore
 //-----------------------------------------------------
 
 #[test]
 fn entity_store_starts_empty() {
-    let store = EntityStore::new();
+    let store = EntityStore::new(namespace_token());
 
     assert!(store.is_empty());
     assert_eq!(store.len(), 0);
@@ -23,7 +36,7 @@ fn entity_store_starts_empty() {
 
 #[test]
 fn entity_insertion_returns_entity_identity() {
-    let mut store = EntityStore::new();
+    let mut store = EntityStore::new(namespace_token());
 
     let entity = Entity::new(
         EntityDefId::new(0),
@@ -38,7 +51,7 @@ fn entity_insertion_returns_entity_identity() {
 
 #[test]
 fn entity_store_preserves_entity_state() {
-    let mut store = EntityStore::new();
+    let mut store = EntityStore::new(namespace_token());
 
     let def_id = EntityDefId::new(7);
     let position = Position::new(3, 5);
@@ -55,7 +68,7 @@ fn entity_store_preserves_entity_state() {
 
 #[test]
 fn entities_sharing_definition_have_distinct_identities() {
-    let mut store = EntityStore::new();
+    let mut store = EntityStore::new(namespace_token());
 
     let def_id = EntityDefId::new(7);
 
@@ -85,7 +98,7 @@ fn entities_sharing_definition_have_distinct_identities() {
 
 #[test]
 fn identical_entity_states_have_distinct_identities() {
-    let mut store = EntityStore::new();
+    let mut store = EntityStore::new(namespace_token());
 
     let def_id = EntityDefId::new(7);
     let position = Position::new(3, 5);
@@ -104,7 +117,7 @@ fn identical_entity_states_have_distinct_identities() {
 
 #[test]
 fn entity_removal_retires_identity() {
-    let mut store = EntityStore::new();
+    let mut store = EntityStore::new(namespace_token());
 
     let entity = Entity::new(
         EntityDefId::new(7),
@@ -126,7 +139,7 @@ fn entity_removal_retires_identity() {
 
 #[test]
 fn entity_iteration_preserves_identity_and_state() {
-    let mut store = EntityStore::new();
+    let mut store = EntityStore::new(namespace_token());
 
     let a = store
         .insert(Entity::new(
@@ -164,4 +177,32 @@ fn entity_iteration_preserves_identity_and_state() {
             ),
         ]
     );
+}
+
+#[test]
+fn entity_stores_reject_foreign_entity_identities() {
+    let mut authority = NamespaceAuthority::new();
+    let mut a = EntityStore::new(authority.allocate().unwrap());
+    let mut b = EntityStore::new(authority.allocate().unwrap());
+
+    let goblin = a.insert(Entity::new(
+        EntityDefId::new(1),
+        Position::new(3, 5),
+    )).unwrap();
+    let dragon = b.insert(Entity::new(
+        EntityDefId::new(2),
+        Position::new(8, 9),
+    )).unwrap();
+
+    assert_eq!(goblin.value(), dragon.value());
+    assert_ne!(goblin, dragon);
+    assert!(!b.contains(goblin));
+    assert!(b.get(goblin).is_none());
+    assert!(b.get_mut(goblin).is_none());
+    assert!(b.remove(goblin).is_none());
+
+    assert_eq!(a.get(goblin).unwrap().position(), Position::new(3, 5));
+    assert_eq!(b.get(dragon).unwrap().position(), Position::new(8, 9));
+    assert_eq!(a.len(), 1);
+    assert_eq!(b.len(), 1);
 }

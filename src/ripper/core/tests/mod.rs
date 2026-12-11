@@ -3,6 +3,7 @@
 //-----------------------------------------------------
 
 pub mod test_runtime_id;
+pub mod test_namespace;
 pub mod test_store;
 pub mod test_color;
 pub mod test_error;
