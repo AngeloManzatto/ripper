@@ -7,6 +7,7 @@ use std::path::Path;
 
 use crate::ripper::content::defs::terrain::TerrainDef;
 use crate::ripper::core::error::FileError;
+use crate::ripper::content::RegistryDefs;
 
 //-----------------------------------------------------
 // Constants
@@ -58,4 +59,25 @@ pub fn check_count(kind: &str, count: usize, root: &Path, errors: &mut Vec<FileE
             ),
         ));
     }
+}
+
+pub fn check_counts(defs: &RegistryDefs, root: &Path, errors: &mut Vec<FileError>) {
+    let counts = [
+        ("terrain", defs.terrains.len()),
+        ("entity", defs.entities.len()),
+        ("sound", defs.sounds.len()),
+    ];
+
+    for (kind, count) in counts {
+        check_count(kind, count, root, errors);
+    }
+}
+
+//-----------------------------------------------------
+// Validate Definitions
+//-----------------------------------------------------
+
+pub fn validate_defs(defs: &RegistryDefs, root: &Path, errors: &mut Vec<FileError>) {
+    check_counts(defs, root, errors);
+    validate_unique_glyphs(&defs.terrains, root, errors);
 }

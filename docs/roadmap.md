@@ -1,7 +1,10 @@
 # RIPPER — Development Roadmap
 
 **Baseline:** 2026-12-09  
-**Status:** Phase 1 complete; Phase 2 proposed, not yet implemented.
+**Last updated:** 2026-12-11  
+**Status:** Phase 1 complete; Phase 2.1–2.3 complete. Next: 2.4 — Entity placement.
+
+**Current regression baseline:** 572 passed, 0 failed, 17 filtered out, in 0.13s (reported 2026-12-11).
 
 This is a living development plan. `IDEAS.md` records ideas and research directions; `CHANGELOG.md` records completed changes. This roadmap records planned work and milestones. Update it as decisions are made and steps are verified.
 
@@ -21,7 +24,7 @@ This is a living development plan. `IDEAS.md` records ideas and research directi
 - [x] 1.8 — Sprite composition semantics
 - [x] 1.9 — RGB output semantics
 
-Last reported regression: **426 passed, 0 failed, 17 filtered out**, in 0.10s. The final examples compilation check after the RGB rename was recommended but not explicitly confirmed.
+Phase 1 closing regression: **426 passed, 0 failed, 17 filtered out**, in 0.10s. The final examples compilation check after the RGB rename was recommended but not explicitly confirmed.
 
 ## Phase 2 — Runtime architecture
 
@@ -29,13 +32,38 @@ Transform RIPPER from an engine that defines, validates and displays content int
 
 ### Milestone A — A populated world
 
-- [x] **2.1 — Runtime entity identity.** Introduce `EntityId`, distinct from `EntityDefId`. Decide allocation, lifetime and stale-ID policy before implementation.
-- [ ] **2.2 — Runtime entity.** Introduce minimal instance state: identity, definition reference and position. Keep mutable state separate from immutable definitions.
-- [ ] **2.3 — Entity storage.** Create, retrieve, modify, iterate and remove instances. Prevent stale identities from referring to unrelated entities.
+- [x] **2.1 — Runtime entity identity.** Introduced `EntityId`, distinct from `EntityDefId`, and sequential allocation without identity reuse.
+- [x] **2.2 — Runtime entity.** Introduced `Entity` with a definition reference and position. Identity is managed externally by storage (Model B), not stored inside the entity. Runtime state remains separate from immutable content definitions.
+- [x] **2.3 — Entity storage.** Implemented generic typed storage, allocation, access, mutation, ordered iteration, removal, exhaustion handling and namespace isolation. Completed the namespaced identity integration (Model C).
 - [ ] **2.4 — Entity placement.** Integrate entities into `Level`; establish coordinate anchoring, spatial boundaries and placement invariants.
 - [ ] **2.5 — Entity rendering.** Paint sprites over terrain, respecting layers, transparency and opaque solid cells. Define deterministic ordering where needed.
 
 **Exit criterion:** A level containing multiple independently identified and rendered entities, including instances sharing a definition.
+
+#### Phase 2.3 — Completed implementation detail
+
+- [x] Generic typed runtime IDs and sequential allocators; independent of content definition IDs.
+- [x] Generic `Store<T>` and world-level type aliases for entity identities, allocators and storage.
+- [x] Model B: the store owns identity-to-object associations; `Entity` contains state, not its own runtime ID.
+- [x] Insertion, retrieval, mutable access, iteration, removal and stale-ID handling.
+- [x] Allocation exhaustion returns the original object without modifying the store; removed IDs are not reused.
+- [x] **2.3.11 — Namespaced runtime identities (Model C)**
+  - [x] 2.3.11.1 — Generic runtime identity
+  - [x] 2.3.11.2 — Generic identity allocator
+  - [x] 2.3.11.3 — AuthorityId
+  - [x] 2.3.11.4 — NamespaceId
+  - [x] 2.3.11.5 — NamespaceAuthority and NamespaceToken
+  - [x] 2.3.11.6 — Extend `RuntimeId<T>`
+  - [x] 2.3.11.7 — Update `IdAllocator<T>`
+  - [x] 2.3.11.8 — Update `Store<T>`
+  - [x] 2.3.11.9 — Migrate entity infrastructure
+  - [x] 2.3.11.10 — Cross-namespace regression tests
+
+**Exit checkpoint (2026-12-11):** 572 RIPPER unit tests passed, 0 failed, 17 filtered out, in 0.13s. The coordinated migration from 560 to 572 tests completed steps 2.3.11.6–2.3.11.10. These are retained as distinct roadmap steps even though they were implemented together. Final post-migration documentation tests and examples compilation were recommended but have not been separately confirmed.
+
+**Identity contract:** A runtime identity comprises an authority ID, namespace number, local object number and Rust object type. Each authority generates a UUID v4 and issues sequential namespaces; a non-copyable, non-cloneable token is consumed when constructing an allocator or store. There is no implicit default namespace. Local numbers remain deterministic and are never reused by a live allocator; equal local numbers in independent namespaces or authorities do not identify the same object. UUID uniqueness is probabilistic, not a mathematical guarantee. Runtime IDs are identity values, not security capabilities.
+
+**Remaining scope:** No spatial entity placement, world-level authority ownership, persistent identity restoration, transfer between stores, runtime simulation or rendering of stored entities has been implemented in this milestone. Resolve these at their relevant steps. Phase 2.4 is next.
 
 ### Milestone B — A living world
 
@@ -59,6 +87,8 @@ Transform RIPPER from an engine that defines, validates and displays content int
 |---|---|
 | No privileged player | Any eligible entity may be controlled. |
 | Definition != instance | Many runtime instances may share one immutable definition. |
+| Identity != object state | Typed runtime identities are managed externally by generic storage. |
+| Identity uniqueness != simulation determinism | Namespace isolation prevents accidental aliasing; random authority IDs must not determine simulation scheduling or ordering between environments. |
 | Entity != controller | Decision-making is separate from physical state. |
 | Appearance != physics | Sprites and collision masks are independent. |
 | Action != event | Intention is distinct from consequence. |
@@ -114,8 +144,8 @@ Future generated content must be parsed, validated and constructed before it can
 
 Resolve each at the relevant step rather than implementing speculative abstractions:
 
-- Runtime ID representation, allocation, lifetime and stale-ID handling.
-- Entity storage strategy and module boundaries.
+- World-level ownership of namespace authorities and entity storage; decide how stored entities are associated with levels in 2.4.
+- Identity persistence, restoration and transfers between stores, when required (deferred; not part of Phase 2.3).
 - Multi-cell coordinate anchoring and placement rules.
 - Rendering order for overlapping entities on the same layer.
 - Turn scheduling, rejection semantics and simulation clock.
@@ -133,4 +163,19 @@ One small, tested step at a time. Avoid unnecessary abstractions and large specu
 
 ## Next step
 
-**2.1 — Runtime entity identity.** Discuss the representation, allocation and lifetime of `EntityId` before writing code.
+**2.4 — Entity placement.** First discuss ownership and the relationship of stored entities to `Level`, coordinate anchoring, boundaries and placement invariants. Define one small, testable substep before writing code. The Phase 2.3 checkpoint is 572 passing unit tests.
+
+
+#####
+
+- Definition ids belong to the registry that issued them. They are plain
+  positions, not namespaced; an id from another registry would silently
+  point at the wrong definition. Revisit if a second registry ever exists.
+- Ids are unique per kind, not across kinds: `terrain/a.json` and
+  `entity/a.json` are both `base:a`.
+- The maximum layer (`MAX_LAYER`) is defined in the entity checker and will be
+  needed by rendering. Define it once, in `content`, at 2.5.
+- Wide glyphs (for example emoji) pass validation but a terminal draws them in
+  two columns. Not handled.
+- The `raw/check/build` skeleton is repeated for three kinds. Consider a
+  shared helper before a fourth kind.

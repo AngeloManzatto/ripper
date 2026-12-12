@@ -9,6 +9,7 @@ use std::marker::PhantomData;
 
 use super::defs::entity::EntityDef;
 use super::defs::terrain::TerrainDef;
+use super::defs::sound::SoundDef;
 
 //-----------------------------------------------------
 // Constants
@@ -118,3 +119,6 @@ pub type TerrainDefId = Id<TerrainDef>;
 
 /// The id of an entity definition.
 pub type EntityDefId = Id<EntityDef>;
+
+/// The id of a sound definition.
+pub type SoundDefId = Id<SoundDef>;

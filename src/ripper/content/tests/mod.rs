@@ -8,3 +8,4 @@ pub mod test_registry;
 pub mod test_sprite;
 pub mod test_table;
 pub mod test_terrain;
+pub mod test_sound;

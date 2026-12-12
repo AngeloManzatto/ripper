@@ -4,14 +4,15 @@
 
 use super::super::defs::entity::EntityDef;
 use super::super::defs::terrain::TerrainDef;
-use super::super::ids::{EntityDefId, MAX_DEFS_PER_KIND, TerrainDefId};
+use super::super::defs::sound::{Wave, SoundDef};
+use super::super::ids::{EntityDefId, TerrainDefId, SoundDefId, MAX_DEFS_PER_KIND};
 use super::super::registry::{Registered, Registry, RegistryDefs};
 use super::super::sprite::SpriteCell;
 use super::super::table::Named;
 
 use crate::ripper::core::color::Color;
 use crate::ripper::core::grid::Grid;
-use crate::ripper::test_support::{base_registry, EMPTY_ID, WALL_ID};
+use crate::ripper::test_support::{base_registry, EMPTY_ID, WALL_ID, wall, empty};
 
 //-----------------------------------------------------
 // Helpers
@@ -43,6 +44,33 @@ fn terrains(count: usize) -> Vec<TerrainDef> {
 
 fn entities(count: usize) -> Vec<EntityDef> {
     (0..count).map(|n| entity(&format!("base:e{n}"))).collect()
+}
+
+// helper, next to terrains(count) and entities(count)
+fn sounds(count: usize) -> Vec<SoundDef> {
+    (0..count)
+        .map(|n| SoundDef { id: format!("base:s{n}"), ..beep() })
+        .collect()
+}
+
+fn beep() -> SoundDef {
+    SoundDef {
+        id: String::from("base:beep"),
+        wave: Wave::Square,
+        frequency: 440.0,
+        duration_ms: 120,
+        volume: 0.5,
+    }
+}
+
+fn click() -> SoundDef {
+    SoundDef {
+        id: String::from("base:click"),
+        wave: Wave::Triangle,
+        frequency: 880.0,
+        duration_ms: 30,
+        volume: 0.3,
+    }
 }
 
 //-----------------------------------------------------
@@ -83,13 +111,16 @@ fn a_registry_made_from_nothing_is_empty() {
 
 #[test]
 fn a_registry_keeps_terrains_and_entities_apart() {
+
     let registry = Registry::new(RegistryDefs {
         terrains: vec![terrain("base:wall")],
         entities: vec![entity("base:goblin"), entity("base:tree")],
+        sounds  : vec![click(), beep()]
     });
 
     assert_eq!(registry.table::<TerrainDef>().len(), 1);
     assert_eq!(registry.table::<EntityDef>().len(), 2);
+    assert_eq!(registry.table::<SoundDef>().len(), 2);
 }
 
 #[test]
@@ -230,4 +261,67 @@ fn the_fixture_ids_point_at_the_fixture_terrains() {
     assert_eq!(registry.get(EMPTY_ID).id, "base:empty");
     assert_eq!(registry.get(WALL_ID).id, "base:wall");
     assert_eq!(registry.id_of::<TerrainDef>("base:wall"), Some(WALL_ID));
+}
+
+#[test]
+fn a_registry_gives_back_a_sound_by_its_id() {
+    let registry = Registry::new(RegistryDefs {
+        sounds: vec![beep(), click()],
+        ..Default::default()
+    });
+
+    assert_eq!(registry.get(SoundDefId::new(0)).id, "base:beep");
+    assert_eq!(registry.get(SoundDefId::new(1)).id, "base:click");
+}
+
+#[test]
+fn sounds_and_terrains_do_not_mix() {
+    let registry = Registry::new(RegistryDefs {
+        terrains: vec![empty(), wall()],
+        sounds: vec![beep()],
+        ..Default::default()
+    });
+
+    assert_eq!(registry.get(TerrainDefId::new(1)).id, "base:wall");
+    assert_eq!(registry.get(SoundDefId::new(0)).id, "base:beep");
+}
+
+#[test]
+#[should_panic(expected = "too many sound definitions")]
+fn a_registry_refuses_more_sounds_than_the_limit() {
+    Registry::new(RegistryDefs {
+        sounds: sounds(MAX_DEFS_PER_KIND + 1),
+        ..Default::default()
+    });
+}
+
+#[test]
+fn a_sound_name_gives_back_its_id_and_definition() {
+    let registry = Registry::new(RegistryDefs {
+        sounds: vec![beep(), click()],
+        ..Default::default()
+    });
+
+    let id: SoundDefId = registry.id_of("base:click").unwrap();
+
+    assert_eq!(id, SoundDefId::new(1));
+    assert_eq!(registry.get(id).name(), "base:click");
+}
+
+#[test]
+fn a_lookup_of_an_unknown_sound_name_finds_nothing() {
+    let registry = Registry::new(RegistryDefs {
+        sounds: vec![beep()],
+        ..Default::default()
+    });
+
+    assert_eq!(registry.id_of::<SoundDef>("base:boom"), None);
+}
+
+#[test]
+#[should_panic(expected = "sound id out of range")]
+fn a_sound_id_out_of_range_is_refused() {
+    let registry = Registry::new(RegistryDefs::default());
+
+    registry.get(SoundDefId::new(0));
 }

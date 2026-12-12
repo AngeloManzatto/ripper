@@ -1,0 +1,7 @@
+{
+    "description": "A very short high click",
+    "wave": "triangle",
+    "frequency": 880.0,
+    "duration_ms": 30,
+    "volume": 0.3
+}

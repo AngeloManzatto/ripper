@@ -9,7 +9,7 @@ use crate::ripper::packs::pack::{DataFile, DataLocation, Kind, Pack, PackManifes
 use crate::ripper::content::table::Named;
 
 use super::super::dispatch::build_all;
-use super::fixture::{EMPTY, GOBLIN, PLAYER, WALL};
+use super::fixture::{BEEP, CLICK, EMPTY, GOBLIN, PLAYER, WALL};
 
 
 //-----------------------------------------------------
@@ -206,4 +206,79 @@ fn a_bad_entity_is_reported_and_the_good_files_are_still_built() {
     assert!(errors[0].path.ends_with("broken.json"));
     assert_eq!(built.entities.len(), 1);
     assert_eq!(built.terrains.len(), 1);
+}
+
+#[test]
+fn sound_files_are_built_with_the_id_of_their_pack_and_name() {
+    let root = fresh_temp_dir("ripper_dispatch_sound_ids");
+    let packs = vec![make_pack(&root, "base", &[(Kind::Sound, "beep", BEEP)])];
+    let mut errors = Vec::new();
+
+    let built = build_all(&packs, &mut errors);
+
+    assert!(errors.is_empty());
+    assert_eq!(built.sounds.len(), 1);
+    assert_eq!(built.sounds[0].name(), "base:beep");
+}
+
+#[test]
+fn every_kind_of_one_pack_goes_to_its_own_list() {
+    let root = fresh_temp_dir("ripper_dispatch_all_kinds");
+    let packs = vec![make_pack(
+        &root,
+        "base",
+        &[
+            (Kind::Terrain, "wall", WALL),
+            (Kind::Entity, "goblin", GOBLIN),
+            (Kind::Sound, "beep", BEEP),
+            (Kind::Sound, "click", CLICK),
+        ],
+    )];
+    let mut errors = Vec::new();
+
+    let built = build_all(&packs, &mut errors);
+
+    assert!(errors.is_empty());
+    assert_eq!(built.terrains.len(), 1);
+    assert_eq!(built.entities.len(), 1);
+
+    let names: Vec<&str> = built.sounds.iter().map(|s| s.name()).collect();
+    assert_eq!(names, vec!["base:beep", "base:click"]);
+}
+
+#[test]
+fn a_bad_sound_is_reported_and_the_good_files_are_still_built() {
+    let root = fresh_temp_dir("ripper_dispatch_bad_sound");
+    let packs = vec![make_pack(
+        &root,
+        "base",
+        &[
+            (Kind::Sound, "broken", "not json"),
+            (Kind::Sound, "beep", BEEP),
+            (Kind::Terrain, "wall", WALL),
+        ],
+    )];
+    let mut errors = Vec::new();
+
+    let built = build_all(&packs, &mut errors);
+
+    assert_eq!(errors.len(), 1);
+    assert!(errors[0].path.ends_with("broken.json"));
+    assert_eq!(built.sounds.len(), 1);
+    assert_eq!(built.terrains.len(), 1);
+}
+
+#[test]
+fn a_sound_that_breaks_a_rule_is_reported_with_its_file() {
+    let root = fresh_temp_dir("ripper_dispatch_sound_rule");
+    let too_loud = r#"{"wave":"sine","frequency":440.0,"duration_ms":120,"volume":9.0}"#;
+    let packs = vec![make_pack(&root, "base", &[(Kind::Sound, "loud", too_loud)])];
+    let mut errors = Vec::new();
+
+    let built = build_all(&packs, &mut errors);
+
+    assert_eq!(errors.len(), 1);
+    assert!(errors[0].path.ends_with("loud.json"));
+    assert!(errors[0].message.contains("volume"));
+    assert!(built.sounds.is_empty());
 }

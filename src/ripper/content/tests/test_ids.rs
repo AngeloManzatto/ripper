@@ -6,7 +6,7 @@ use std::collections::HashSet;
 
 use super::super::defs::entity::EntityDef;
 use super::super::defs::terrain::TerrainDef;
-use super::super::ids::{EntityDefId, Id, TerrainDefId};
+use super::super::ids::{EntityDefId, Id, TerrainDefId, SoundDefId};
 
 //-----------------------------------------------------
 // Tests
@@ -129,4 +129,9 @@ fn the_per_kind_ids_are_generic_ids_of_their_kind() {
     let entity: Id<EntityDef> = EntityDefId::new(1);
 
     assert_eq!(terrain.position(), entity.position());
+}
+
+#[test]
+fn a_sound_id_keeps_its_position() {
+    assert_eq!(SoundDefId::new(3).position(), 3);
 }

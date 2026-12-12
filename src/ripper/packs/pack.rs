@@ -13,6 +13,7 @@ use std::path::PathBuf;
 pub enum Kind {
     Terrain,
     Entity,
+    Sound
 }
 
 //-----------------------------------------------------
@@ -20,23 +21,19 @@ pub enum Kind {
 //-----------------------------------------------------
 
 impl Kind {
-    pub const ALL: [Kind; 2] = [Kind::Terrain, Kind::Entity];
+    pub const ALL: [Kind; 3] = [Kind::Terrain, Kind::Entity, Kind::Sound];
 
     /// The folder name that holds this kind's files inside a pack.
     pub fn folder(self) -> &'static str {
         match self {
             Kind::Terrain => "terrain",
             Kind::Entity => "entity",
+            Kind::Sound => "sound"
         }
     }
 
     /// The kind that owns a folder name, or `None` if no kind does.
     pub fn from_folder(name: &str) -> Option<Kind> {
-        for kind in Kind::ALL {
-            if kind.folder() == name {
-                return Some(kind);
-            }
-        }
         Kind::ALL.into_iter().find(|&kind| kind.folder() == name)
     }
 }

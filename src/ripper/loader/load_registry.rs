@@ -9,7 +9,7 @@ use crate::ripper::core::error::FileError;
 use crate::ripper::packs;
 
 use super::dispatch::build_all;
-use super::rules::{check_count, validate_unique_glyphs};
+use super::rules::validate_defs;
 
 //-----------------------------------------------------
 // Load registry
@@ -29,9 +29,8 @@ pub fn load_registry(root: &Path) -> Result<Registry, Vec<FileError>> {
     }
 
     // 3. Rules that need every built definition at once
-    check_count("terrain", built.terrains.len(), root, &mut errors);
-    check_count("entity", built.entities.len(), root, &mut errors);
-    validate_unique_glyphs(&built.terrains, root, &mut errors);
+    validate_defs(&built,root,&mut errors);
+
     if !errors.is_empty() {
         return Err(errors);
     }

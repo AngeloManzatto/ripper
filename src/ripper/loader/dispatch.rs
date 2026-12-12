@@ -9,6 +9,7 @@ use crate::ripper::packs::pack::{Kind, Pack};
 
 use super::kinds::terrain::build::build_terrain;
 use super::kinds::entity::build::build_entity;
+use super::kinds::sound::build::build_sound;
 
 //-----------------------------------------------------
 // Build all
@@ -41,6 +42,11 @@ pub fn build_all(packs: &[Pack], errors: &mut Vec<FileError>) -> RegistryDefs {
                 Kind::Entity => {
                     if let Some(def) = build_entity(&text, id, &file.path, errors) {
                         built.entities.push(def);
+                    }
+                }
+                Kind::Sound => {
+                    if let Some(def) = build_sound(&text, id, &file.path, errors) {
+                        built.sounds.push(def);
                     }
                 }
             }

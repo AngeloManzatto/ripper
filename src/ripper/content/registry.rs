@@ -4,6 +4,8 @@
 
 use super::defs::entity::EntityDef;
 use super::defs::terrain::TerrainDef;
+use super::defs::sound::SoundDef;
+
 use super::ids::{Id, MAX_DEFS_PER_KIND};
 use super::table::{Named, Table};
 
@@ -39,6 +41,15 @@ impl Registered for EntityDef {
     }
 }
 
+impl Registered for SoundDef {
+    const NAME: &'static str = "sound";
+
+    fn table_in(registry: &Registry) -> &Table<SoundDef> {
+        &registry.sounds
+    }
+}
+
+
 //-----------------------------------------------------
 // Registry Defs
 //-----------------------------------------------------
@@ -49,6 +60,7 @@ impl Registered for EntityDef {
 pub struct RegistryDefs {
     pub terrains: Vec<TerrainDef>,
     pub entities: Vec<EntityDef>,
+    pub sounds  : Vec<SoundDef>,
 }
 
 //-----------------------------------------------------
@@ -63,6 +75,7 @@ pub struct RegistryDefs {
 pub struct Registry {
     terrains: Table<TerrainDef>,
     entities: Table<EntityDef>,
+    sounds  : Table<SoundDef>
 }
 
 impl Registry {
@@ -75,6 +88,7 @@ impl Registry {
         Registry {
             terrains: build_table(defs.terrains),
             entities: build_table(defs.entities),
+            sounds  : build_table(defs.sounds)
         }
     }
 

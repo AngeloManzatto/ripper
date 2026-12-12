@@ -13,13 +13,16 @@ use crate::ripper::world::entity::Entity;
 /// # Examples
 ///
 /// ```
+/// use ripper::ripper::core::namespace::NamespaceAuthority;
 /// use ripper::ripper::content::ids::EntityDefId;
 /// use ripper::ripper::core::position::Position;
 /// use ripper::ripper::world::entity::Entity;
 /// use ripper::ripper::world::ids::EntityId;
 /// use ripper::ripper::world::entity_store::EntityStore;
-///
-/// let mut store = EntityStore::new();
+/// 
+/// let mut authority = NamespaceAuthority::new();
+/// let token = authority.allocate().unwrap();
+/// let mut store = EntityStore::new(token);
 ///
 /// let entity = Entity::new(
 ///     EntityDefId::new(0),
