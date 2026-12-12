@@ -11,6 +11,7 @@ use crate::ripper::core::namespace::{
 use std::collections::HashSet;
 use crate::ripper::world::ids::{
     EntityId,
+    LevelId,
     EntityIdAllocator,
 };
 
@@ -198,4 +199,27 @@ fn entity_id_preserves_namespace() {
     let id = EntityId::new(namespace, 42);
 
     assert_eq!(id.namespace(), namespace);
+}
+
+//-----------------------------------------------------
+// LevelId
+//-----------------------------------------------------
+
+#[test]
+fn level_id_preserves_namespace_and_value() {
+    let namespace = namespace();
+    let id = LevelId::new(namespace, 42);
+
+    assert_eq!(id.namespace(), namespace);
+    assert_eq!(id.value(), 42);
+}
+
+#[test]
+fn level_ids_with_different_values_are_distinct() {
+    let namespace = namespace();
+
+    let a = LevelId::new(namespace, 0);
+    let b = LevelId::new(namespace, 1);
+
+    assert_ne!(a, b);
 }

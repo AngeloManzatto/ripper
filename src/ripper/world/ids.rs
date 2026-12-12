@@ -8,6 +8,7 @@ use crate::ripper::core::runtime_id::{
 };
 
 use crate::ripper::world::entity::Entity;
+use crate::ripper::world::level::Level;
 
 //-----------------------------------------------------
 // EntityId
@@ -15,6 +16,13 @@ use crate::ripper::world::entity::Entity;
 
 /// Identifies an individual runtime entity.
 pub type EntityId = RuntimeId<Entity>;
+
+//-----------------------------------------------------
+// LevelId
+//-----------------------------------------------------
+
+/// Strongly typed identity of a runtime level.
+pub type LevelId = RuntimeId<Level>;
 
 //-----------------------------------------------------
 // EntityIdAllocator
