@@ -11,7 +11,9 @@ pub mod entity;
 pub mod entity_store;
 pub mod layout;
 pub mod level;
+pub mod level_store;
 pub mod components;
+pub mod world;
 
 #[cfg(test)]
 pub mod tests;
