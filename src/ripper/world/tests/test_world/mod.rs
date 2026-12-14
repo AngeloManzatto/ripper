@@ -2,16 +2,17 @@
 // Modules
 //-----------------------------------------------------
 
-mod fixture;
+pub mod fixture;
 
-mod test_construction;
-mod test_level_insertion;
-mod test_placement;
-mod test_spawn;
-mod test_component_queries;
-mod test_level_queries;
-mod test_anchor_queries;
-mod test_query_consistency;
-mod test_despawn;
-mod test_level_removal;
-mod test_integration;
+pub mod test_construction;
+pub mod test_level_insertion;
+pub mod test_placement;
+pub mod test_spawn;
+pub mod test_component_queries;
+pub mod test_level_queries;
+pub mod test_anchor_queries;
+pub mod test_query_consistency;
+pub mod test_despawn;
+pub mod test_level_removal;
+pub mod test_integration;
+pub mod test_entity_lookup;

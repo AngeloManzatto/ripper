@@ -297,6 +297,17 @@ impl World {
 
         Some(entity)
     }
+
+    /// Returns an immutable reference to an existing entity.
+    ///
+    /// Returns None for unknown, stale or foreign identities.
+    pub fn get_entity(
+        &self,
+        id: EntityId,
+    ) -> Option<&Entity> {
+        self.entities.get(id)
+    }
+    
 }
 
 //-----------------------------------------------------

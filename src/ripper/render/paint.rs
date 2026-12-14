@@ -8,6 +8,8 @@ use crate::ripper::content::Registry;
 use crate::ripper::core::grid::Grid;
 use crate::ripper::core::position::Position;
 use crate::ripper::world::level::Level;
+use crate::ripper::world::ids::LevelId;
+use crate::ripper::world::world::World;
 
 use super::frame::{Cell, Frame, blank_frame};
 
@@ -70,4 +72,121 @@ pub fn paint_cell(sprite_cell: &SpriteCell, below: Cell) -> Cell {
 
     // 4. build the new cell with Cell::new(...)
     Cell::new(glyph, fg_color, bg_color)
+}
+
+//-----------------------------------------------------
+// Paint Sprite
+//-----------------------------------------------------
+
+/// Paints a sprite into a frame using its top-left anchor.
+///
+/// Sprite cells outside the frame are clipped.
+/// Transparent channels preserve the underlying cell.
+pub fn paint_sprite(
+    frame: &mut Frame,
+    sprite: &Grid<SpriteCell>,
+    anchor: Position,
+) {
+    if !frame.in_bounds(anchor) {
+        return;
+    }
+
+    let width = sprite.width()
+        .min(frame.width() - anchor.col);
+
+    let height = sprite.height()
+        .min(frame.height() - anchor.row);
+
+    for row in 0..height {
+        for col in 0..width {
+            let source = Position::new(row, col);
+
+            let target = Position::new(
+                anchor.row + row,
+                anchor.col + col,
+            );
+
+            let sprite_cell = sprite
+                .get(source)
+                .expect("source must be inside sprite");
+
+            let below = frame
+                .get_mut(target)
+                .expect("target must be inside frame");
+
+            *below = paint_cell(sprite_cell, *below);
+        }
+    }
+}
+
+//-----------------------------------------------------
+// Paint Entities
+//-----------------------------------------------------
+
+/// Paints the entities belonging to a particular level.
+///
+/// Entities are painted in ascending layer order.
+/// Equal layers are ordered by local runtime identity.
+///
+/// Sprite cells outside the frame are clipped.
+pub fn paint_entities(
+    frame: &mut Frame,
+    world: &World,
+    level_id: LevelId,
+) {
+    let mut entries: Vec<_> = world
+        .entities_on_level(level_id)
+        .map(|(id, location)| {
+            let entity = world
+                .get_entity(id)
+                .expect("queried entity must exist");
+
+            let definition = world
+                .registry()
+                .get(entity.def_id());
+
+            (id, location.position(), definition)
+        })
+        .collect();
+
+    entries.sort_unstable_by_key(
+        |(id, _, definition)| {
+            (definition.layer(), id.value())
+        }
+    );
+
+    for (_, anchor, definition) in entries {
+        paint_sprite(
+            frame,
+            definition.sprite(),
+            anchor,
+        );
+    }
+}
+
+//-----------------------------------------------------
+// Paint World Level
+//-----------------------------------------------------
+
+/// Produces a complete frame of a World level.
+///
+/// Terrain is painted first, followed by the entities
+/// located on that level.
+///
+/// Returns None if the level does not exist.
+pub fn paint_world_level(
+    world: &World,
+    level_id: LevelId,
+) -> Option<Frame> {
+    let level = world.get_level(level_id)?;
+
+    let mut frame = paint_level(level);
+
+    paint_entities(
+        &mut frame,
+        world,
+        level_id,
+    );
+
+    Some(frame)
 }

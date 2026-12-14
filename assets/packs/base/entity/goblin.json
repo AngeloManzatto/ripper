@@ -2,7 +2,11 @@
   "render": {
     "layer": 1,
     "palette": {
-      "g": { "glyph": "g", "fg_color": "#6edc6e" }
+      "g": {
+        "glyph": "g",
+        "fg_color": "#ffffff",
+        "bg_color": "#6edc6e"
+      }
     },
     "rows": [
       "g"
