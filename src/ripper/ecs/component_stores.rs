@@ -44,21 +44,21 @@ impl<E: 'static, C: 'static> ErasedComponentStore<E>
 }
 
 //-----------------------------------------------------
-// ComponentRegistry
+// ComponentStores
 //-----------------------------------------------------
 
 /// Manages component collections by their Rust type.
 ///
 /// Each registered component type has its own storage.
-pub struct ComponentRegistry<E: 'static> {
+pub struct ComponentStores<E: 'static> {
     stores: HashMap<TypeId, Box<dyn ErasedComponentStore<E>>>,
 }
 
 //-----------------------------------------------------
-// ComponentRegistry impl
+// ComponentStores impl
 //-----------------------------------------------------
 
-impl<E: 'static> ComponentRegistry<E> {
+impl<E: 'static> ComponentStores<E> {
     pub fn new() -> Self {
         Self {
             stores: HashMap::new(),
@@ -76,20 +76,20 @@ impl<E: 'static> ComponentRegistry<E> {
 }
 
 //-----------------------------------------------------
-// ComponentRegistry Default
+// ComponentStores Default
 //-----------------------------------------------------
 
-impl<E: 'static> Default for ComponentRegistry<E> {
+impl<E: 'static> Default for ComponentStores<E> {
     fn default() -> Self {
         Self::new()
     }
 }
 
 //-----------------------------------------------------
-// ComponentRegistry Register Component
+// ComponentStores Register Component
 //-----------------------------------------------------
 
-impl<E: 'static> ComponentRegistry<E> {
+impl<E: 'static> ComponentStores<E> {
     /// Registers a component type with an empty store.
     ///
     /// Returns false if the type is already registered.
@@ -136,10 +136,10 @@ impl<E: 'static> ComponentRegistry<E> {
 }
 
 //-----------------------------------------------------
-// ComponentRegistry Register Acessor
+// ComponentStores Register Acessor
 //-----------------------------------------------------
 
-impl<E: 'static> ComponentRegistry<E> {
+impl<E: 'static> ComponentStores<E> {
     /// Returns an immutable reference to the registered
     /// component store.
     ///

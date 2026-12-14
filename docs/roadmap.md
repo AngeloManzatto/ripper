@@ -1,10 +1,10 @@
 # RIPPER — Development Roadmap
 
 **Baseline:** 2026-12-09  
-**Last updated:** 2026-12-11  
-**Status:** Phase 1 complete; Phase 2.1–2.3 complete. Next: 2.4 — Entity placement.
+**Last updated:** 2026-12-14  
+**Status:** Phase 1 complete; Phase 2.1–2.4 complete. Next: 2.5 — Entity rendering.
 
-**Current regression baseline:** 572 passed, 0 failed, 17 filtered out, in 0.13s (reported 2026-12-11).
+**Current regression baseline:** 736 passed, 0 failed, 0 ignored, 0 measured, 17 legacy tests filtered out, in 0.15s (reported 2026-12-14). Focused World suite: 56 passed, 0 failed, 697 filtered out, in 0.02s.
 
 This is a living development plan. `IDEAS.md` records ideas and research directions; `CHANGELOG.md` records completed changes. This roadmap records planned work and milestones. Update it as decisions are made and steps are verified.
 
@@ -33,9 +33,9 @@ Transform RIPPER from an engine that defines, validates and displays content int
 ### Milestone A — A populated world
 
 - [x] **2.1 — Runtime entity identity.** Introduced `EntityId`, distinct from `EntityDefId`, and sequential allocation without identity reuse.
-- [x] **2.2 — Runtime entity.** Introduced `Entity` with a definition reference and position. Identity is managed externally by storage (Model B), not stored inside the entity. Runtime state remains separate from immutable content definitions.
+- [x] **2.2 — Runtime entity.** Introduced `Entity` with a definition reference and position; Phase 2.4 later moved Position into the ECS Location component, leaving a minimal definition-associated record. Identity is managed externally by storage (Model B), not stored inside the entity. Runtime state remains separate from immutable content definitions.
 - [x] **2.3 — Entity storage.** Implemented generic typed storage, allocation, access, mutation, ordered iteration, removal, exhaustion handling and namespace isolation. Completed the namespaced identity integration (Model C).
-- [ ] **2.4 — Entity placement.** Integrate entities into `Level`; establish coordinate anchoring, spatial boundaries and placement invariants.
+- [x] **2.4 — Entity placement and ECS foundation.** World owns runtime entities and levels; Location is the authoritative spatial component. Implemented generic component storage, component queries, validated spawning, spatial queries, lifetime management and integration tests. See `ECS_ROADMAP.md`.
 - [ ] **2.5 — Entity rendering.** Paint sprites over terrain, respecting layers, transparency and opaque solid cells. Define deterministic ordering where needed.
 
 **Exit criterion:** A level containing multiple independently identified and rendered entities, including instances sharing a definition.
@@ -63,7 +63,24 @@ Transform RIPPER from an engine that defines, validates and displays content int
 
 **Identity contract:** A runtime identity comprises an authority ID, namespace number, local object number and Rust object type. Each authority generates a UUID v4 and issues sequential namespaces; a non-copyable, non-cloneable token is consumed when constructing an allocator or store. There is no implicit default namespace. Local numbers remain deterministic and are never reused by a live allocator; equal local numbers in independent namespaces or authorities do not identify the same object. UUID uniqueness is probabilistic, not a mathematical guarantee. Runtime IDs are identity values, not security capabilities.
 
-**Remaining scope:** No spatial entity placement, world-level authority ownership, persistent identity restoration, transfer between stores, runtime simulation or rendering of stored entities has been implemented in this milestone. Resolve these at their relevant steps. Phase 2.4 is next.
+**Scope at the 2.3 checkpoint:** Spatial entity placement and world-level authority ownership were subsequently completed in 2.4. Persistent identity restoration, transfers between independent worlds, simulation and rendering of stored entities remain outside that milestone.
+
+#### Phase 2.4 — Completed implementation detail
+
+- [x] 2.4.1 — World ownership (Model B): World owns independent level and entity stores and shares one immutable content registry with its levels.
+- [x] 2.4.2 — `LevelId`, authoritative `Location` (level ID plus zero-based top-left anchor) and generic `ComponentStore<E, C>`.
+- [x] 2.4.3 — `LevelStore`, minimal World, runtime registration of compiled component types through type-erased `ComponentStores<E>`, generic cleanup and validated level insertion.
+- [x] 2.4.4 — Level, anchor and definition validation; safe generic `Registry::try_get`; rename `ComponentRegistry` to `ComponentStores`.
+- [x] 2.4.5 — Minimal Entity record, controlled spawning with `SpawnError` and recoverable-failure consistency.
+- [x] 2.4.6 — Generic read-only `get_component<C>` and `query<C>`, level and anchor queries, consistency and cross-world isolation.
+- [x] 2.4.7 — Controlled entity despawning with generic component cleanup, identity retirement, and occupied-level rejection (Model A).
+- [x] 2.4.8 — Full lifecycle integration, review of `world.rs`, 56-test World suite split into 11 focused test modules without changing test bodies, and milestone documentation.
+
+**Exit checkpoint (2026-12-14):** 736 RIPPER unit tests passed, 0 failed, 0 ignored, 0 measured, 17 legacy tests filtered out, in 0.15s. The focused World suite passed all 56 tests in 0.02s (697 filtered out). The independently added sound kind contributes to the increase from the 572-test Phase 2.3 baseline; its source was not reviewed as part of this milestone. Separate final examples-compilation and documentation-test results were requested but not reported; the unit regression and test reorganization are verified.
+
+**Placement and lifetime contract:** Every entity spawned through the public World API has exactly one Location. All recoverable placement failures are handled before allocation or attachment; rejected requests preserve existing state. Level and entity IDs remain namespace-isolated and are never reused by live allocators. Despawning removes owned components; ordinary level removal rejects occupied levels rather than destroying entities. Definition ID membership is checked within the active registry; definition IDs themselves do not identify their source registry.
+
+**Deferred:** Movement, full footprints and collision, mutable component queries and arbitrary component attachment through World, cross-world transfers, reference/relationship cleanup, spatial indexes, generic joins, systems/scheduling, rendering, and external binary asset management. No privileged player is introduced.
 
 ### Milestone B — A living world
 
@@ -90,6 +107,7 @@ Transform RIPPER from an engine that defines, validates and displays content int
 | Identity != object state | Typed runtime identities are managed externally by generic storage. |
 | Identity uniqueness != simulation determinism | Namespace isolation prevents accidental aliasing; random authority IDs must not determine simulation scheduling or ordering between environments. |
 | Entity != controller | Decision-making is separate from physical state. |
+| Entity != component | Entity identity and definition are independent of runtime capabilities. Location is authoritative; World owns and validates entity/component lifetimes. |
 | Appearance != physics | Sprites and collision masks are independent. |
 | Action != event | Intention is distinct from consequence. |
 | Simulation != rendering | World evolution does not require a window. |
@@ -144,9 +162,8 @@ Future generated content must be parsed, validated and constructed before it can
 
 Resolve each at the relevant step rather than implementing speculative abstractions:
 
-- World-level ownership of namespace authorities and entity storage; decide how stored entities are associated with levels in 2.4.
 - Identity persistence, restoration and transfers between stores, when required (deferred; not part of Phase 2.3).
-- Multi-cell coordinate anchoring and placement rules.
+- Multi-cell footprint and collision rules (top-left anchor convention is already settled).
 - Rendering order for overlapping entities on the same layer.
 - Turn scheduling, rejection semantics and simulation clock.
 - Controller interface and observation boundaries.
@@ -163,19 +180,4 @@ One small, tested step at a time. Avoid unnecessary abstractions and large specu
 
 ## Next step
 
-**2.4 — Entity placement.** First discuss ownership and the relationship of stored entities to `Level`, coordinate anchoring, boundaries and placement invariants. Define one small, testable substep before writing code. The Phase 2.3 checkpoint is 572 passing unit tests.
-
-
-#####
-
-- Definition ids belong to the registry that issued them. They are plain
-  positions, not namespaced; an id from another registry would silently
-  point at the wrong definition. Revisit if a second registry ever exists.
-- Ids are unique per kind, not across kinds: `terrain/a.json` and
-  `entity/a.json` are both `base:a`.
-- The maximum layer (`MAX_LAYER`) is defined in the entity checker and will be
-  needed by rendering. Define it once, in `content`, at 2.5.
-- Wide glyphs (for example emoji) pass validation but a terminal draws them in
-  two columns. Not handled.
-- The `raw/check/build` skeleton is repeated for three kinds. Consider a
-  shared helper before a fourth kind.
+**2.5 — Entity rendering.** First review the rendering pipeline and agree on a read-only World-to-Frame interface. Define immutable entity lookup and how level-specific Location queries feed sprite painting; settle overlap/layer ordering and transparent composition before implementation. Preserve the separation between rendering and physics. Start one small, tested substep at a time; the Phase 2.4 regression baseline is 736 passing unit tests.

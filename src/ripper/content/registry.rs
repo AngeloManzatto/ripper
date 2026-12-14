@@ -97,12 +97,10 @@ impl Registry {
         D::table_in(self)
     }
 
-    /// The definition with this id.
-    ///
-    /// Panics if the id does not belong to this registry.
+    /// Returns the definition with this id.
+    /// Panics if the id is out of range.
     pub fn get<D: Registered>(&self, id: Id<D>) -> &D {
-        D::table_in(self)
-            .get(id.position())
+        self.try_get(id)
             .unwrap_or_else(|| panic!("{} id out of range", D::NAME))
     }
 
@@ -110,6 +108,12 @@ impl Registry {
     pub fn id_of<D: Registered>(&self, name: &str) -> Option<Id<D>> {
         D::table_in(self).position_of(name).map(Id::from_position)
     }
+
+    /// Returns the definition with this id, if it exists.
+    pub fn try_get<D: Registered>(&self, id: Id<D>) -> Option<&D> {
+        self.table::<D>().get(id.position())
+    }
+
 }
 
 //-----------------------------------------------------

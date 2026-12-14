@@ -1,11 +1,12 @@
 # RIPPER — ECS Development Roadmap
 
-**Date:** 2026-12-12  
+**Created:** 2026-12-12  
+**Last updated:** 2026-12-14  
 **Parent roadmap:** Phase 2 — Runtime architecture  
-**Current milestone:** Phase 2.4 — Entity placement  
-**Last reported regression:** 630 passed, 0 failed, 0 ignored, 0 measured, 17 filtered out, 0.16s.
+**Status:** Phase 2.4 — ECS foundation and entity placement complete (unit regression verified). Next: Phase 2.5 — Entity rendering.  
+**Final regression:** 736 passed, 0 failed, 0 ignored, 0 measured, 17 filtered out, 0.15s. Focused World suite: 56 passed, 0 failed, 697 filtered out, 0.02s.
 
-This is a focused companion to `roadmap.md`, not a replacement for the overall development plan. It records the ECS architecture decision and expands Phase 2.4 into small, testable implementation steps. The independently added sound kind contributes to the current test baseline; its source has not yet been reviewed in this discussion.
+This is a focused companion to `roadmap.md`, not a replacement for the overall development plan. It records the implemented ECS architecture and the verified Phase 2.4 milestones, including deviations from the initial plan. The independently added sound kind contributes to the regression increase; its source has not yet been reviewed in this discussion.
 
 ## 1. Objective
 
@@ -22,7 +23,11 @@ The ECS must support headless experiments and controlled variation of agent capa
 - [x] Preserve the current identity/storage infrastructure; no rewrite of Phase 2.3 is required.
 - [x] Separate generic ECS infrastructure from domain-specific components and systems.
 
-**Current implementation state:** `Location` has not been created. No ECS storage or world integration has been implemented yet.
+- [x] Adopt Model C component collection (renamed from `ComponentRegistry` to `ComponentStores`): register compiled Rust component types at runtime; no hardcoded field for each type.
+- [x] Generic read-only World component lookup and query iteration, with specialized spatial filters built above them.
+- [x] Model A for level removal: reject occupied levels; removal never silently destroys entities.
+
+**Current implementation state:** Location is the authoritative spatial component; the Entity record only holds its definition ID. World owns levels, entities, namespace authority and private ComponentStores. The headless placement and lifetime API is implemented and tested. General-purpose controlled component attachment and mutation, rendering, movement, physics, systems and AI controllers remain future work.
 
 ## 3. Architecture and dependency direction
 
@@ -38,7 +43,7 @@ core (typed identity, namespaces, allocation, storage)
 
 World may also use core and validated content definitions directly. ECS must not depend on world or content. Rendering consumes world state; the simulation does not depend on graphical or audio presentation.
 
-Target module layout for the initial milestone (create only files needed by the current step):
+Implemented module layout (relevant subset):
 
 ```text
 src/ripper/
@@ -50,9 +55,11 @@ src/ripper/
 ├── ecs/
 │   ├── mod.rs
 │   ├── component_store.rs
+│   ├── component_stores.rs
 │   └── tests/
 │       ├── mod.rs
-│       └── test_component_store.rs
+│       ├── test_component_store.rs
+│       └── test_component_stores.rs
 └── world/
     ├── mod.rs
     ├── ids.rs
@@ -68,6 +75,22 @@ src/ripper/
     │       ├── mod.rs
     │       └── test_location.rs
     └── tests/
+        ├── mod.rs
+        ├── ...
+        └── test_world/
+            ├── mod.rs
+            ├── fixture.rs
+            ├── test_construction.rs
+            ├── test_level_insertion.rs
+            ├── test_placement.rs
+            ├── test_spawn.rs
+            ├── test_component_queries.rs
+            ├── test_level_queries.rs
+            ├── test_anchor_queries.rs
+            ├── test_query_consistency.rs
+            ├── test_despawn.rs
+            ├── test_level_removal.rs
+            └── test_integration.rs
 ```
 
 Later, world-specific systems may live under `world/systems/` or the simulation module; generic query and scheduling machinery may live under `ecs/`. These future boundaries are not yet finalized.
@@ -79,14 +102,15 @@ Later, world-specific systems may live under `world/systems/` or the simulation 
 | RuntimeId<T> | Stable, typed identity in a namespace. |
 | NamespaceAuthority | Issue independent namespace ownership tokens. |
 | Store<T> | Own independent objects and allocate runtime identities. |
-| ComponentStore<E, C> | Associate at most one component C with an existing runtime identity of type E. Does not allocate identities. |
+| ComponentStore<E, C> | Associate at most one component C with a typed runtime identity of type E. Does not allocate identities or validate owner existence. |
+| ComponentStores<E> | Heterogeneous collection of typed stores, with registration, type-safe recovery and generic owner cleanup. |
 | Entity | Minimal runtime record associated with its definition. |
 | EntityId | Stable identity of an entity, independent of its components and location. |
 | LevelId | Identity of a runtime level. |
 | Location | A level identity plus a Position; a data component, not a validator. |
 | World | Own runtime stores and component collections and enforce cross-store invariants. |
 
-The initial storage design is a typed, ordered map:
+The component storage design uses a typed, ordered map:
 
 ```rust
 pub struct ComponentStore<E, C> {
@@ -94,91 +118,101 @@ pub struct ComponentStore<E, C> {
 }
 ```
 
-This is a conceptual representation, not a finalized public API. The full runtime identity is the key; never key by the local integer alone. Core runtime object storage and component storage have different responsibilities.
+The full runtime identity is the key; never key by the local integer alone. Core runtime object storage and component storage have different responsibilities. ComponentStores uses a HashMap keyed by TypeId and private type erasure (Any and ErasedComponentStore) to own the typed stores without a field for each component type. The HashMap is not a source of deterministic cross-type simulation order.
 
 - Each component type has its own typed collection.
-- No marker trait or dynamic type registry is needed for the first implementation.
+- Component types are registered using `register<C: 'static>()`; duplicate registration never replaces an existing store. Type erasure is private. Registration is dynamic over compiled Rust types, not arbitrary runtime-generated Rust types.
 - A component does not automatically receive its own runtime identity.
 - A generic component store cannot establish that its owner exists: the World validates membership, including rejecting foreign and stale owner IDs.
 - World exposes controlled mutation operations; mutable access to individual backing stores must not bypass world invariants.
 - An entity can possess only one instance of a given component type in the initial design. Multi-valued capability data can later be represented by an appropriate component containing a collection.
-- Duplicate attachment and replacement semantics must be explicit; decide the exact return types at the relevant implementation step.
-- No duplicated authoritative spatial state: migrate the current Position out of Entity into Location when the World placement API is introduced.
-- Components can change without changing EntityId. Moving between levels in the same world must preserve identity.
-- World operations must validate all recoverable preconditions before committing related state changes; failed operations must leave the world consistent.
+- `attach(id, component) -> Result<(), C>` rejects duplicate owner/type attachment, returning the new component unchanged and preserving the original. Controlled replacement policies remain future domain decisions.
+- No duplicated authoritative spatial state: Entity no longer stores Position; Location is authoritative. At this stage every World-spawned entity has exactly one Location.
+- Components can change without changing EntityId. Future controlled movement between levels in the same World must preserve identity; movement is not yet implemented.
+- World operations validate recoverable preconditions before committing related state changes; invalid spawning does not allocate an identity, and rejected level removals preserve world state. Internal invariant violations are not ordinary placement errors.
 - Do not use random authority UUIDs to determine simulation behavior, scheduling, or ordering across environments.
 - Runtime IDs are not security capabilities; the namespace system is intended to prevent unintended identity aliasing.
 
-## 5. Phase 2.4 — ECS foundation and entity placement
+## 5. Phase 2.4 — ECS foundation and entity placement (complete)
 
-### 2.4.1 — World ownership architecture (complete)
+### 2.4.1 — World ownership architecture
 
-- [x] World-level ownership of entities.
+- [x] World-level ownership of entities and levels.
 - [x] Levels represent terrain and spatial boundaries.
 - [x] Identity is independent of location; no privileged player.
 
 ### 2.4.2 — Spatial component and typed component storage
 
-- [x] **2.4.2.1 — LevelId**: introduce the typed level identity.
-- [ ] **2.4.2.2 — Location component**: create `world/components/mod.rs`, `world/components/location.rs`, and focused tests. Register the module. Location holds LevelId and Position; it does not verify level existence or bounds. Leave the current Entity unchanged. Test accessors, equality, different levels, different positions.
-- [ ] **2.4.2.3 — ComponentStore foundation**: create the `ecs` module and the generic `ComponentStore<E, C>`. Start with construction, emptiness and length. Use complete typed RuntimeId keys; no allocator, namespace token or world dependency.
-  - [ ] 2.4.2.3.1 — Empty storage and basic construction.
-  - [ ] 2.4.2.3.2 — Component attachment and lookup, including explicit duplicate/replacement behavior.
-  - [ ] 2.4.2.3.3 — Mutable access, removal and ordered iteration.
-  - [ ] 2.4.2.3.4 — Generic component isolation tests using different owners, namespaces and authorities, plus type-safety checks.
+- [x] 2.4.2.1 — LevelId: typed identity for runtime levels.
+- [x] 2.4.2.2 — Location: LevelId plus Position, domain data under `world/components/`; no spatial validation inside the component. 634 tests.
+- [x] 2.4.2.3 — ComponentStore foundation, independent of World/content.
+  - [x] 2.4.2.3.1 — Empty storage construction.
+  - [x] 2.4.2.3.2 — Duplicate-rejecting attachment and lookup.
+  - [x] 2.4.2.3.3 — Mutable access, removal and ordered iteration.
+  - [x] 2.4.2.3.4 — Owner identity/namespace isolation and type-safety coverage. 655 tests.
 
-**Exit criterion:** A standalone, tested Location component and generic component storage that do not depend on the World implementation.
+### 2.4.3 — Minimal runtime World structure and generic component collection
 
-### 2.4.3 — Minimal runtime world structure
+- [x] 2.4.3.1 — LevelStore, reusing generic Store. 658 tests.
+- [x] 2.4.3.2 — Construct World with shared Arc<Registry>, own NamespaceAuthority and independent level/entity namespace tokens. Initially explicit Location storage; revised to Model C.
+  - [x] Generic heterogeneous component collection, type erasure and typed retrieval.
+  - [x] Generic component registration and duplicate-registration protection.
+  - [x] Generic `remove_all` cleanup of owner components, ignoring order across component types.
+  - [x] Migrate World to the private component collection and automatically register Location; preserve namespace isolation.
+- [x] 2.4.3.3 — Controlled level insertion and immutable lookup; reject a level that does not share the same Registry instance; verify independent worlds and stable level IDs. 686 tests.
 
-- [ ] 2.4.3.1 — Introduce `LevelStore = Store<Level>`; reuse the existing generic storage contract.
-- [ ] 2.4.3.2 — Construct the minimal World with its own NamespaceAuthority, LevelStore, EntityStore and Location component store. Initialize independent namespaces for independent runtime stores. Keep component collections private.
-- [ ] 2.4.3.3 — Add controlled level insertion and immutable lookup; test empty World, independent worlds and stable level identity.
-
-World can initially contain multiple levels without implementing travel or a general level lifecycle. Do not expose a bare public entity insertion operation that bypasses spatial validation.
+World can contain multiple levels without a renderer, movement or a scheduler. No public bare entity insertion bypasses placement validation.
 
 ### 2.4.4 — Placement validation
 
-- [ ] 2.4.4.1 — Define the coordinate anchoring convention; Position remains a zero-based row/column coordinate.
-- [ ] 2.4.4.2 — Validate that a target LevelId belongs to an existing level of this world.
-- [ ] 2.4.4.3 — Validate that an anchor position is within the target level.
-- [ ] 2.4.4.4 — Define how a runtime entity's definition reference is checked against the active content registry. Decide the content ownership/access API at this step.
+- [x] 2.4.4.1 — Zero-based row/column coordinates; top-left anchor.
+- [x] 2.4.4.2 — Existing level validation (including unknown/foreign IDs). 689 tests.
+- [x] 2.4.4.3 — Anchor boundary validation; reject out-of-bounds and extreme coordinates. 694 tests.
+- [x] 2.4.4.4.1 — Generic non-panicking `Registry::try_get`; existing `get` retains its panic contract. 698 tests.
+- [x] 2.4.4.4.2 — World-level entity definition validation; membership is local to the active Registry. 701 tests.
+- [x] 2.4.4.5 — Naming refinement: ComponentRegistry → ComponentStores, including the module and test filenames. 701 tests, unchanged.
 
-Anchor validity is distinct from multi-cell collision and overlap. Detailed footprint and physics rules remain Phase 2.6 unless a minimal prerequisite is discovered.
+Anchor validity is distinct from terrain walkability, multi-cell footprints and overlap. Detailed collision/physics rules remain Phase 2.6.
 
 ### 2.4.5 — Entity placement operations
 
-- [ ] 2.4.5.1 — Migrate Entity to a minimal definition-associated record, removing its current Position field; update the direct Entity/EntityStore tests. Do not create a second authoritative location field.
-- [ ] 2.4.5.2 — Implement a controlled World placement/spawn operation that validates inputs, creates an EntityId through EntityStore, and attaches Location. Handle recoverable failures without publishing partially placed entities.
-- [ ] 2.4.5.3 — Test successful placement, multiple entities sharing a definition, invalid levels/positions/definitions, foreign IDs and failure consistency.
+- [x] 2.4.5.1 — Minimal Entity record: definition ID only; remove Position and migrate tests without duplicating Location state. 699 tests after removal/consolidation of redundant tests.
+- [x] 2.4.5.2 — Controlled `World::spawn_entity(def_id, location) -> Result<EntityId, SpawnError>`: validate before allocation, then attach Location. 700 tests.
+- [x] 2.4.5.3 — Independent instances, invalid inputs, foreign level and unknown definition checks (definition membership is registry-local), and recoverable-failure consistency, including no identity consumption for invalid placement. 706 tests.
 
-A raw entity record is not itself a placed world entity. At this milestone, every live entity spawned through the World placement API has exactly one Location. Later, deliberately unplaced entities and inventory membership may require other state models.
+A raw Entity record is not itself placed in the World. Every live entity spawned through the World placement API has exactly one Location. Deliberately unplaced entities and inventory containment remain design decisions.
 
-### 2.4.6 — Component-based spatial queries
+### 2.4.6 — Generic component-based spatial queries
 
-- [ ] 2.4.6.1 — Retrieve an entity's Location by EntityId.
-- [ ] 2.4.6.2 — Query the entities belonging to a particular level.
-- [ ] 2.4.6.3 — Query entities anchored at a particular position.
-- [ ] 2.4.6.4 — Test foreign/stale IDs, empty results, distinct levels with identical coordinates and deterministic iteration within a world.
+- [x] 2.4.6.1 — `get_component<C>(id) -> Option<&C>`; owner validation, missing/unregistered component returns None. 711 tests.
+- [x] 2.4.6.2 — `query<C>() -> impl Iterator<Item = (EntityId, &C)>`: lazy ordered scan over the requested typed store, filtering live owners. Unregistered types produce empty iterators. 714 tests.
+- [x] 2.4.6.3.1 — `entities_on_level(level_id)`, built upon the generic query. 717 tests.
+- [x] 2.4.6.3.2 — `entities_at_anchor(location)`, built upon the level query; anchor only, not footprint. 721 tests.
+- [x] 2.4.6.4 — Consistency/isolation tests: same coordinates in different levels, foreign worlds, exact component snapshots after rejected placement, and generic/spatial query agreement. 724 tests.
 
-Start with simple ordered scans; introduce spatial indexes only when needed. If an index is added, Location remains the authoritative state and index consistency must be enforced.
+Start with ordered scans; spatial indexes, joins, mutable query APIs and scheduling are deferred. Preserve deterministic iteration within one world.
 
-### 2.4.7 — Entity and component lifetime
+### 2.4.7 — Entity and level lifetime
 
-- [ ] 2.4.7.1 — Define controlled removal of an entity and its attached components.
-- [ ] 2.4.7.2 — Test removal, stale IDs, component cleanup, rejection of foreign IDs and preservation of unrelated entities.
-- [ ] 2.4.7.3 — Define the policy for occupied level removal before making it available. No orphan Location component should remain.
+- [x] 2.4.7.1 — `despawn_entity(id) -> Option<Entity>`: remove owner and all attached components. 725 tests.
+- [x] 2.4.7.2 — Unknown/foreign/stale IDs, physical Location cleanup, identity retirement and preservation of unrelated entities. 729 tests.
+- [x] 2.4.7.3 — Model A for ordinary level removal: reject occupied levels rather than cascading entity removal. Optional future relocation or cascade semantics must be explicit.
+  - [x] 2.4.7.3.1 — `remove_level(id) -> Result<Level, LevelRemoveError>`. 731 tests.
+  - [x] 2.4.7.3.2 — Unknown and foreign levels, removing an unoccupied level while preserving other levels/entities, and identity retirement on reinsertion. 735 tests.
 
-### 2.4.8 — Integration and checkpoint
+### 2.4.8 — Integration, organization and checkpoint
 
-- [ ] Test a populated world with independent entities and multiple levels.
-- [ ] Verify that components never refer to missing entities and that placed entities reference existing levels.
-- [ ] Verify that identical local coordinates in different levels are distinguished.
-- [ ] Verify rejection of invalid placement without partial changes.
-- [ ] Run focused tests, full RIPPER regression, examples compilation and documentation tests.
-- [ ] Update overall roadmap and changelog with the actual verified test baseline.
+- [x] 2.4.8.1 — Headless lifecycle integration; `assert_placement_invariants` checks each live spawned entity has exactly one Location, stored Locations have live owners and valid levels/anchors, and generic lookup agrees with the authoritative stored Location. 736 tests.
+- [x] 2.4.8.2 — Reviewed `world.rs` and preserved production code. Split 1,992-line World test file into 11 focused test files, a module declaration and shared fixtures; all 56 test bodies preserved. Focused World test filter continues to resolve.
+- [x] 2.4.8.3 — Reconcile the main roadmap, ECS roadmap and changelog with the actual verified implementation and deferred work.
 
-**Phase 2.4 exit criterion:** A headless World can own levels and entities, attach authoritative Location components, validate placement, query entities spatially and remove entities consistently. The ECS foundation is typed, deterministic and reusable. The world does not need a renderer or a scheduler to satisfy this criterion.
+**Verification (2026-12-14):**
+- Focused World suite: 56 passed, 0 failed, 697 filtered out, 0.02s.
+- Full RIPPER regression: 736 passed, 0 failed, 0 ignored, 0 measured, 17 legacy tests filtered out, 0.15s.
+- `cargo check --tests --examples` and `cargo test --doc` were recommended; separate final outputs were not reported. Do not represent these commands as verified.
+- The independently added sound kind contributes to the test-count increase from Phase 2.3; no sound-source review is included in this milestone.
+
+**Phase 2.4 exit criterion met:** A headless World can own levels and entities, attach authoritative Location components, validate anchor placement, query components/spatial state and remove entities/levels consistently under Model A. The ECS foundation is typed, reusable and ordered within a world. No renderer, movement, scheduler or general public component registration/attachment API is required to satisfy this criterion.
 
 ## 6. ECS growth through the remaining original roadmap
 
@@ -211,7 +245,7 @@ Component presence alone does not implement intelligence or guarantee emergent b
 
 ## 8. Deliberately deferred
 
-- Dynamic or type-erased component registration.
+- Public controlled registration/attachment/replacement of arbitrary compiled component types through World (internal type-erased registration is already implemented).
 - Archetype-based or sparse-set optimized ECS storage; benchmark first.
 - Generic query DSL, advanced schedulers, thread-parallel systems.
 - External ECS framework integration.
@@ -233,6 +267,6 @@ Component presence alone does not implement intelligence or guarantee emergent b
 
 ## Next step
 
-**2.4.2.2 — Location component.** Place it under `world/components/` from the outset, with its tests under `world/components/tests/`. Do not change Entity, create ComponentStore, or introduce World in this step. The reported starting regression is 630 passing unit tests.
+**2.5 — Entity rendering.** Review existing frame/paint/pixel pipeline and agree on the read-only World-to-Frame interface before coding. Add immutable entity/definition access as needed, use level-specific Location queries, preserve layer and transparency contracts, and settle deterministic overlap ordering. Keep collision and simulation separate. Start from the 736-test RIPPER baseline.
 
 One small, tested step at a time.

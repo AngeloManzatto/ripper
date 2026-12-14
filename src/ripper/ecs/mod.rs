@@ -3,7 +3,7 @@
 //-----------------------------------------------------
 
 pub mod component_store;
-pub mod component_registry;
+pub mod component_stores;
 
 //-----------------------------------------------------
 // Tests

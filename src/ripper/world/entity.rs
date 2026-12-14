@@ -3,20 +3,19 @@
 //-----------------------------------------------------
 
 use crate::ripper::content::ids::EntityDefId;
-use crate::ripper::core::position::Position;
 
 //-----------------------------------------------------
 // Entity
 //-----------------------------------------------------
 
-/// Represents the runtime state of an entity.
+/// Minimal runtime entity record associated with
+/// a content definition.
 ///
-/// Runtime identity is managed externally by the
-/// storage infrastructure.
-#[derive(Debug)]
+/// Runtime capabilities and spatial state are managed
+/// independently through components.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Entity {
     def_id: EntityDefId,
-    position: Position,
 }
 
 //-----------------------------------------------------
@@ -24,21 +23,11 @@ pub struct Entity {
 //-----------------------------------------------------
 
 impl Entity {
-    pub const fn new(
-        def_id: EntityDefId,
-        position: Position,
-    ) -> Self {
-        Self {
-            def_id,
-            position,
-        }
+    pub const fn new(def_id: EntityDefId) -> Self {
+        Self { def_id }
     }
 
     pub const fn def_id(&self) -> EntityDefId {
         self.def_id
-    }
-
-    pub const fn position(&self) -> Position {
-        self.position
     }
 }

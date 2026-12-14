@@ -41,49 +41,15 @@ What changed and when, oldest first. The ideas themselves live in `docs/IDEAS.md
 - **2026-12-11** — Phase 2.3.11.10: added cross-namespace and cross-authority regression tests, including collection consistency, foreign retrieval/mutation/removal, and retiring identities after destroying and recreating a store under a single authority. Added compile-fail documentation examples for one-time token consumption. The coordinated migration of 2.3.11.6–2.3.11.10 added 12 unit tests, preserving prior coverage.
 - **2026-12-11** — **Phase 2.3 complete; Milestone A remains in progress.** Verified RIPPER regression: **572 passed, 0 failed, 0 ignored, 0 measured, 17 filtered out**, in **0.13s**. Separate post-migration examples compilation and documentation test results were not reported. Identity/namespace isolation is now implemented; random authority IDs must not influence simulation behavior. Persistent identity restoration, world-level ownership and spatial placement remain outside the completed scope. Next: Phase 2.4 — Entity placement (design discussion first, one small tested step at a time).
 
-## 2026-12-11
+<!-- Phase 2.4 entries below were consolidated on 2026-12-14; dates are the documentation checkpoint, not necessarily individual implementation dates. -->
 
-### Added
-- **Sound kind** (third definition kind), added end to end as a test of the
-  engine's extensibility:
-  - `content`: `SoundDef { id, wave, frequency, duration_ms, volume }`, `Wave`
-    (Sine, Square, Triangle), `SoundDefId`, registered in `Registry`.
-  - `packs`: `Kind::Sound`, folder `sound/`.
-  - `loader`: `kinds/sound/{raw, check, build}`. Rules: frequency 20 to 20000 Hz,
-    duration 1 to 10000 ms, volume 0.0 to 1.0, `NaN` and infinity refused.
-  - `base` pack: `sound/beep.json`, `sound/click.json`.
-- `check_counts` and `validate_defs` in `loader/rules.rs`: one place for every
-  rule that needs all the definitions at once.
-
-### Changed
-- `Kind::from_folder` simplified to a single `find`.
-- Fixed the stale doc test in `world/entity_store.rs` (needs a `NamespaceToken`).
-
-### Learned
-- A new kind touches about 12 source files and no other layer.
-- The compiler forces: the `Registry` field, the `Kind` match arms.
-  Not forced (needs a test): the `Kind::ALL` entry, the `RegistryDefs`
-  field, the count check.
-- `(a..b)` excludes `b`; `(a..=b)` includes it. `NaN` is never inside a range.
-
-## 2026-12-06 to 2026-12-10
-
-### Added
-- `Registry`: one `Table<D>` per kind, `Registered` trait, generic `get`,
-  `table` and `id_of`; `Id<D>` with `TerrainDefId` and `EntityDefId` aliases.
-- `RegistryDefs` replaces the old `Built` struct in the loader.
-- Real entity arm in `loader/dispatch.rs`; `MAX_DEFS_PER_KIND` moved to
-  `content`, with a per-kind count check.
-- `base` pack (terrains and entities) loaded end to end, with tests.
-- `examples/loop_demo.rs`: toy game loop with controllers, possession,
-  action spaces, legal actions, events and frames.
-
-### Changed
-- `load_content` renamed to `load_registry`; the three viewers now use it.
-- Assets moved out of `src` to `assets/packs`.
-
-### Decided
-- Turn-based. One timestep is one round, like ARC-AGI-3: one action in,
-  1 to N frames out.
-- New module `environment`: `step(action) -> observation` and `reset()`.
-  One `NamespaceAuthority` per environment; a fresh namespace token per reset.
+- **2026-12-14** — Phase 2.4.1: adopted World ownership (Model B). Levels describe physical environments rather than owning entities. Any eligible entity can be controlled; no privileged player is introduced. The independently added sound content kind brought the reported baseline to 630 tests before Location implementation; sound source was not reviewed in this checkpoint.
+- **2026-12-14** — Phase 2.4.2: introduced `LevelId = RuntimeId<Level>`, `world/components/Location` (level identity and Position), and generic `ecs/ComponentStore<E, C>`. Stores use ordered full runtime-ID keys, allow at most one component of each type per owner, reject duplicate attachment without replacing state, and support typed access, mutation, iteration and removal. Tested component isolation; 655 passing tests.
+- **2026-12-14** — Phase 2.4.3: introduced `LevelStore = Store<Level>` and a minimal World with independent namespaces under its own NamespaceAuthority. Evolved explicit component fields into a type-erased collection of typed stores (Model C), using `TypeId`, `Any` and private `ErasedComponentStore`. Registration is generic for compiled Rust component types; duplicates do not replace storage. `remove_all` removes an owner's components across registered types, with unspecified inter-store removal order. World exclusively owns the component collection, registers Location at construction, and validates shared registry identity on level insertion. 686 passing tests.
+- **2026-12-14** — Phase 2.4.4: adopted the zero-based top-left anchor convention; independently validated existing levels and anchor bounds. Added generic `Registry::try_get` for non-panicking definition lookups while retaining existing `get` semantics, and World definition validation. Renamed `ComponentRegistry` and its module/test files to `ComponentStores` to distinguish runtime stores from immutable content Registry. 701 passing tests.
+- **2026-12-14** — Phase 2.4.5: removed Position from the runtime Entity, making Location the only authoritative spatial state. Migrated entity and store tests, consolidating redundant checks (699 tests). Added `World::spawn_entity`, validating definition and location before allocating an ID and attaching Location; `SpawnError` distinguishes invalid placement and identity exhaustion. Tested multiple instances, foreign/unknown levels and unknown definitions, out-of-bounds anchors, and failed requests preserving existing state and identity allocation. 706 passing tests.
+- **2026-12-14** — Phase 2.4.6: established generic, read-only `World::get_component<C>` and lazy `query<C>` using the registered type's store and checking live entity membership. Missing or unregistered components produce None/empty results. Added `entities_on_level` and `entities_at_anchor` as composable domain queries; anchors are not complete footprints. Scope, cross-world isolation and consistency tests verify identical coordinates on distinct levels and unchanged component data after failed placement. 724 passing tests.
+- **2026-12-14** — Phase 2.4.7: implemented `World::despawn_entity` with generic component cleanup. Removed identities stay retired; unknown, stale and foreign identities cannot remove local objects. Chose Model A for ordinary level removal: reject occupied levels, never implicitly destroy entities. `remove_level` returns the removed Level or `LevelRemoveError`; reinsertion allocates a new identity. Tested independent lifetimes, selective removal and stale references. 735 passing tests.
+- **2026-12-14** — Phase 2.4.8.1: added a headless multi-level lifecycle integration test and `assert_placement_invariants`. Verified every live spawned entity has exactly one Location, every stored Location has a live owner and existing level, anchors are in bounds, and generic/spatial queries remain coherent through valid and rejected operations. 736 passing tests.
+- **2026-12-14** — Phase 2.4.8.2: reviewed the 445-line `world.rs`; found no functional defect under current placement contracts and left production code unchanged. Modularized the 1,992-line `world/tests/test_world.rs` into `test_world/mod.rs`, shared `fixture.rs`, and 11 focused test files. All 56 original test names and bodies were preserved; the existing Cargo module filter remains valid. Three embedded white-box tests in `world.rs` remain unchanged. Focused regression: **56 passed, 0 failed, 697 filtered out**, in **0.02s**; full regression: **736 passed, 0 failed, 17 filtered out**, in **0.15s**.
+- **2026-12-14** — **Phase 2.4 complete (unit regression verified); Milestone A remains in progress.** Reconciled the main roadmap and ECS roadmap with the implemented architecture and deferred scope. World now supports independent levels/entities, authoritative Location components, typed generic component queries, validated spawning, controlled lifetimes, and headless integration. Final examples-compilation and documentation-test results were requested but not separately reported. Next: Phase 2.5 — Entity rendering, beginning with a read-only interface and sprite composition design. Collision, movement, arbitrary runtime component attachment, joins, scheduling and agent controllers remain future work.

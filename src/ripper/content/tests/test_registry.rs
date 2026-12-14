@@ -325,3 +325,48 @@ fn a_sound_id_out_of_range_is_refused() {
 
     registry.get(SoundDefId::new(0));
 }
+
+//-----------------------------------------------------
+// Safe lookups
+//-----------------------------------------------------
+
+#[test]
+fn try_get_returns_an_existing_terrain_definition() {
+    let registry = base_registry();
+
+    let def = registry.try_get(WALL_ID).unwrap();
+
+    assert_eq!(def.id, "base:wall");
+}
+
+#[test]
+fn try_get_returns_an_existing_entity_definition() {
+    let registry = Registry::new(RegistryDefs {
+        entities: vec![entity("base:goblin")],
+        ..Default::default()
+    });
+
+    let id = EntityDefId::new(0);
+
+    let def = registry.try_get(id).unwrap();
+
+    assert_eq!(def.name(), "base:goblin");
+}
+
+#[test]
+fn try_get_returns_none_for_an_unknown_entity_definition() {
+    let registry = Registry::new(RegistryDefs {
+        entities: vec![entity("base:goblin")],
+        ..Default::default()
+    });
+
+    assert!(registry.try_get(EntityDefId::new(1)).is_none());
+}
+
+#[test]
+fn try_get_returns_none_for_an_empty_registry() {
+    let registry = Registry::new(RegistryDefs::default());
+
+    assert!(registry.try_get(EntityDefId::new(0)).is_none());
+    assert!(registry.try_get(TerrainDefId::new(0)).is_none());
+}

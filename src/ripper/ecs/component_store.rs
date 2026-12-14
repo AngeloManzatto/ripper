@@ -11,11 +11,18 @@ use crate::ripper::core::runtime_id::RuntimeId;
 // ComponentStore
 //-----------------------------------------------------
 
+/// Associates components with typed runtime identities.
+///
+/// Does not allocate identities or validate whether
+/// the corresponding runtime objects exist.
 ///
 /// Runtime identities of different owner types
 /// cannot be used interchangeably.
 ///
-/// ```compile_fail
+/// Runtime identities of different owner types
+/// cannot be used interchangeably.
+///
+/// ```compile_fail,E0308
 /// use ripper::ripper::core::namespace::NamespaceAuthority;
 /// use ripper::ripper::core::runtime_id::RuntimeId;
 /// use ripper::ripper::ecs::component_store::ComponentStore;
@@ -32,11 +39,6 @@ use crate::ripper::core::runtime_id::RuntimeId;
 ///
 /// components.attach(level_id, 100);
 /// ```
-/// 
-/// Associates components with typed runtime identities.
-///
-/// Does not allocate identities or validate whether
-/// the corresponding runtime objects exist.
 pub struct ComponentStore<E, C> {
     components: BTreeMap<RuntimeId<E>, C>,
 }
@@ -74,13 +76,14 @@ impl<E, C> Default for ComponentStore<E, C> {
 //-----------------------------------------------------
 // ComponentStore attach component
 //-----------------------------------------------------
-/// Attaches a component to a runtime identity.
-///
-/// If a component already exists for this identity,
-/// returns the provided component without replacing
-/// the existing one.
 
 impl<E, C> ComponentStore<E, C> {
+
+    /// Attaches a component to a runtime identity.
+    ///
+    /// If a component already exists for this identity,
+    /// returns the provided component without replacing
+    /// the existing one.
     pub fn attach(
         &mut self,
         id: RuntimeId<E>,
