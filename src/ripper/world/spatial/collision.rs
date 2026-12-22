@@ -59,6 +59,22 @@ pub enum EntityOverlapError {
 }
 
 //-----------------------------------------------------
+// TerrainObstruction
+//-----------------------------------------------------
+
+/// Describes a candidate footprint cell that intersects
+/// terrain marked as non-walkable.
+///
+/// Represents spatial information rather than a final
+/// simulation decision about whether an entity may
+/// occupy or traverse the cell.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TerrainObstruction {
+    pub position: Position,
+    pub def_id: TerrainDefId,
+}
+
+//-----------------------------------------------------
 // EntityOverlap
 //-----------------------------------------------------
 
@@ -231,4 +247,48 @@ pub fn indexed_entity_overlaps(
             }
         })
         .collect()
+}
+
+//-----------------------------------------------------
+// Terrain obstruction enumeration
+//-----------------------------------------------------
+
+/// Enumerates non-walkable terrain intersecting
+/// the supplied candidate cells.
+///
+/// Obstructions are returned in candidate order.
+/// Repeated candidate positions are preserved.
+///
+/// Returns an error if a candidate position is outside
+/// the level or references an unknown terrain definition.
+///
+/// Does not apply entity-specific movement policies.
+pub fn terrain_obstructions(
+    cells: &[Position],
+    level: &Level,
+) -> Result<Vec<TerrainObstruction>, TerrainCollisionError> {
+    let mut obstructions = Vec::new();
+
+    for &position in cells {
+        match validate_terrain_collision(
+            &[position],
+            level,
+        ) {
+            Ok(()) => {}
+
+            Err(TerrainCollisionError::BlockedTerrain {
+                position,
+                def_id,
+            }) => {
+                obstructions.push(TerrainObstruction {
+                    position,
+                    def_id,
+                });
+            }
+
+            Err(error) => return Err(error),
+        }
+    }
+
+    Ok(obstructions)
 }

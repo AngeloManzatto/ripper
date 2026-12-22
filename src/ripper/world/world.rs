@@ -20,17 +20,22 @@ use crate::ripper::world::level::Level;
 use crate::ripper::world::level_store::LevelStore;
 
 use crate::ripper::world::spatial::footprint::{
-    solid_cells,
     FootprintError,
 };
 
-use crate::ripper::world::spatial::index::SpatialIndex;
+use crate::ripper::world::spatial::index::{
+    SpatialIndex,
+    SpatialIndexError,
+};
 
 use crate::ripper::world::spatial::collision::{
     indexed_entity_overlaps,
     EntityOverlap,
     EntityOverlapError,
 };
+
+use crate::ripper::world::spatial::placement::
+    resolve_placement_footprint;
 
 //-----------------------------------------------------
 // LevelInsertError
@@ -70,6 +75,13 @@ pub enum PlacementError {
     UnknownEntityDefinition(EntityDefId),
 
     InvalidFootprint(FootprintError),
+
+    /// A solid footprint cell extends outside its level.
+    FootprintOutOfBounds {
+        level_id: LevelId,
+        position: Position,
+    },
+
 }
 
 //-----------------------------------------------------
@@ -80,6 +92,27 @@ pub enum PlacementError {
 pub enum LevelRemoveError {
     UnknownLevel(LevelId),
     OccupiedLevel(LevelId),
+}
+
+//-----------------------------------------------------
+// RelocationError
+//-----------------------------------------------------
+
+/// Indicates that an existing entity could not be
+/// relocated while preserving world invariants.
+#[derive(Debug)]
+pub enum RelocationError {
+    /// The runtime entity does not exist in this world.
+    UnknownEntity(EntityId),
+
+    /// The entity has no associated Location component.
+    MissingLocation(EntityId),
+
+    /// The proposed destination geometry is invalid.
+    InvalidPlacement(PlacementError),
+
+    /// The derived spatial index could not be updated.
+    IndexError(SpatialIndexError),
 }
 
 //-----------------------------------------------------
@@ -257,47 +290,27 @@ impl World {
 
 impl World {
 
-    /// Creates an entity, attaches its initial location
-    /// and registers its solid collision footprint.
+    /// Creates an entity and attaches its initial location
+    /// while maintaining the derived spatial index.
     ///
-    /// Recoverable validation failures leave the world
-    /// and spatial index unchanged.
+    /// Validates the entity definition, destination level,
+    /// anchor position and solid footprint boundaries.
     ///
-    /// Does not yet enforce terrain or entity collision
-    /// response policies.
+    /// Does not enforce terrain or entity collision policies.
+    ///
+    /// Invalid placement requests leave the world unchanged.
     pub fn spawn_entity(
         &mut self,
         def_id: EntityDefId,
         location: Location,
     ) -> Result<EntityId, SpawnError> {
+        let cells = resolve_placement_footprint(
+            self,
+            def_id,
+            location,
+        )
+        .map_err(SpawnError::InvalidPlacement)?;
 
-        // Validation phase
-        // 1. Validate entity definition.
-        // 2. Validate location.
-        // 3. Construct the solid footprint.
-
-        self.validate_entity_definition(def_id)
-            .map_err(SpawnError::InvalidPlacement)?;
-
-        self.validate_location(location)
-            .map_err(SpawnError::InvalidPlacement)?;
-
-        let definition = self.registry().get(def_id);
-
-        let cells = solid_cells(
-            location.position(),
-            definition.collision(),
-        ).map_err(|error| {
-            SpawnError::InvalidPlacement(
-                PlacementError::InvalidFootprint(error)
-            )
-        })?;
-
-        // Commit phase
-        // 4. Allocate entity identity.
-        // 5. Attach Location.
-        // 6. Insert the indexed footprint.
-    
         let locations = self.components
             .get_store_mut::<Location>()
             .expect("Location component store must be registered");
@@ -313,13 +326,9 @@ impl World {
             "new entity identity already has a Location component"
         );
 
-        self.solid_index.insert(
-            id,
-            location.level_id(),
-            &cells,
-        ).expect(
-            "new entity identity must not already be indexed"
-        );
+        self.solid_index
+            .insert(id, location.level_id(), &cells)
+            .expect("new entity identity must not already be indexed");
 
         Ok(id)
     }
@@ -503,4 +512,219 @@ mod tests {
         assert!(a.components.is_registered::<Location>());
         assert!(b.components.is_registered::<Location>());
     }
+}
+
+//-----------------------------------------------------
+// World Spatial Mutations
+//-----------------------------------------------------
+
+impl World {
+    /// Relocates an existing entity to a structurally
+    /// valid destination.
+    ///
+    /// Preserves the entity identity and its other
+    /// components while updating the authoritative
+    /// Location and derived spatial index.
+    ///
+    /// Returns the entity's previous location.
+    ///
+    /// Does not enforce terrain walkability, entity
+    /// overlap or simulation-specific movement policies.
+    ///
+    /// Rejected requests leave the world unchanged.
+    pub fn relocate_entity(
+        &mut self,
+        id: EntityId,
+        destination: Location,
+    ) -> Result<Location, RelocationError> {
+        let def_id = self
+            .get_entity(id)
+            .ok_or(RelocationError::UnknownEntity(id))?
+            .def_id();
+
+        let cells = resolve_placement_footprint(
+            self,
+            def_id,
+            destination,
+        )
+        .map_err(RelocationError::InvalidPlacement)?;
+
+        let locations = self.components
+            .get_store_mut::<Location>()
+            .ok_or(RelocationError::MissingLocation(id))?;
+
+        let location = locations
+            .get_mut(id)
+            .ok_or(RelocationError::MissingLocation(id))?;
+
+        let previous = *location;
+
+        self.solid_index
+            .replace(
+                id,
+                destination.level_id(),
+                &cells,
+            )
+            .map_err(RelocationError::IndexError)?;
+
+        *location = destination;
+
+        Ok(previous)
+    }
+}
+
+//-----------------------------------------------------
+// White-box testing
+//-----------------------------------------------------
+
+#[test]
+fn relocation_index_failure_preserves_location() {
+    use crate::ripper::content::RegistryDefs;
+    use crate::ripper::content::defs::entity::EntityDef;
+    use crate::ripper::content::sprite::SpriteCell;
+    use crate::ripper::core::grid::Grid;
+    use crate::ripper::test_support::empty;
+
+    let registry = Arc::new(Registry::new(RegistryDefs {
+        terrains: vec![empty()],
+        entities: vec![
+            EntityDef::new(
+                String::from("test:solid"),
+                1,
+                Grid::new(1, 1, SpriteCell::default()),
+                Grid::new(1, 1, true),
+            ),
+        ],
+        ..Default::default()
+    }));
+
+    let def_id = registry
+        .id_of::<EntityDef>("test:solid")
+        .unwrap();
+
+    let level = Level::from_layout(
+        "..",
+        Arc::clone(&registry),
+    )
+    .unwrap();
+
+    let mut world = World::new(registry);
+    let level_id = world.add_level(level).unwrap();
+
+    let origin = Location::new(
+        level_id,
+        Position::new(0, 0),
+    );
+
+    let entity = world
+        .spawn_entity(def_id, origin)
+        .unwrap();
+
+    // Deliberately violate the internal index invariant.
+    world.solid_index.remove(entity).unwrap();
+
+    let destination = Location::new(
+        level_id,
+        Position::new(0, 1),
+    );
+
+    let result = world.relocate_entity(
+        entity,
+        destination,
+    );
+
+    assert!(matches!(
+        result,
+        Err(
+            RelocationError::IndexError(
+                SpatialIndexError::NotIndexed(id)
+            )
+        ) if id == entity
+    ));
+
+    assert_eq!(
+        world.get_component::<Location>(entity),
+        Some(&origin)
+    );
+
+    assert_eq!(world.entity_count(), 1);
+    assert_eq!(world.location_count(), 1);
+    assert!(!world.solid_index.contains_entity(entity));
+    assert_eq!(world.solid_index.occupied_cell_count(), 0);
+}
+
+#[test]
+fn relocation_preserves_unrelated_components() {
+    use crate::ripper::content::RegistryDefs;
+    use crate::ripper::content::defs::entity::EntityDef;
+    use crate::ripper::content::sprite::SpriteCell;
+    use crate::ripper::core::grid::Grid;
+    use crate::ripper::test_support::empty;
+
+    let registry = Arc::new(Registry::new(RegistryDefs {
+        terrains: vec![empty()],
+        entities: vec![
+            EntityDef::new(
+                String::from("test:solid"),
+                1,
+                Grid::new(1, 1, SpriteCell::default()),
+                Grid::new(1, 1, true),
+            ),
+        ],
+        ..Default::default()
+    }));
+
+    let def_id = registry
+        .id_of::<EntityDef>("test:solid")
+        .unwrap();
+
+    let level = Level::from_layout(
+        "..",
+        Arc::clone(&registry),
+    )
+    .unwrap();
+
+    let mut world = World::new(registry);
+    let level_id = world.add_level(level).unwrap();
+
+    let entity = world.spawn_entity(
+        def_id,
+        Location::new(level_id, Position::new(0, 0)),
+    )
+    .unwrap();
+
+    // Register an arbitrary component type.
+    assert!(world.components.register::<u32>());
+
+    assert!(
+        world.components
+            .get_store_mut::<u32>()
+            .unwrap()
+            .attach(entity, 42)
+            .is_ok()
+    );
+
+    let destination = Location::new(
+        level_id,
+        Position::new(0, 1),
+    );
+
+    world.relocate_entity(entity, destination).unwrap();
+
+    assert_eq!(
+        world.get_component::<Location>(entity),
+        Some(&destination)
+    );
+
+    assert_eq!(
+        world.get_component::<u32>(entity),
+        Some(&42)
+    );
+
+    assert_eq!(
+        world.get_entity(entity).unwrap().def_id(),
+        def_id
+    );
+
+    assert_eq!(world.entity_count(), 1);
 }

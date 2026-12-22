@@ -14,6 +14,13 @@ use super::fixture::{
     spawn_overlap_entity,
 };
 
+use crate::ripper::content::defs::entity::EntityDef;
+use crate::ripper::world::components::location::Location;
+use crate::ripper::world::world::{
+    SpawnError,
+    PlacementError,
+};
+
 //-----------------------------------------------------
 // Tests - Spatial Index
 //-----------------------------------------------------
@@ -921,24 +928,52 @@ fn rebuilding_index_reflects_world_changes() {
 }
 
 #[test]
-fn building_index_does_not_enforce_placement_policy() {
+fn building_index_after_rejected_spawn() {
     let (mut world, level, _) = overlap_test_world();
 
-    // The anchor is inside the four-column level.
-    let anchor = Position::new(1, 3);
-
-    let entity = spawn_overlap_entity(
-        &mut world, level, anchor, "test:solid"
+    spawn_overlap_entity(
+        &mut world,
+        level,
+        Position::new(0, 0),
+        "test:solid",
     );
 
-    let index = build_solid_index(&world).unwrap();
+    let before = build_solid_index(&world).unwrap();
 
-    // The second solid cell extends beyond the level.
-    let outside = Position::new(1, 4);
+    let def_id = world.registry()
+        .id_of::<EntityDef>("test:solid")
+        .unwrap();
+
+    let location = Location::new(
+        level,
+        Position::new(0, 3),
+    );
+
+    let result = world.spawn_entity(
+        def_id,
+        location,
+    );
+
+    assert!(matches!(
+        result,
+        Err(
+            SpawnError::InvalidPlacement(
+                PlacementError::FootprintOutOfBounds {
+                    level_id,
+                    position,
+                }
+            )
+        ) if level_id == level
+            && position == Position::new(0, 4)
+    ));
+
+    assert_eq!(world.entity_count(), 1);
+    assert_eq!(world.location_count(), 1);
+
+    assert_eq!(world.solid_index(), &before);
 
     assert_eq!(
-        index.entities_at(level, outside)
-            .collect::<Vec<_>>(),
-        vec![entity]
+        build_solid_index(&world).unwrap(),
+        before
     );
 }

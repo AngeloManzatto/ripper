@@ -82,14 +82,54 @@ Transform RIPPER from an engine that defines, validates and displays content int
 
 **Deferred:** Movement, full footprints and collision, mutable component queries and arbitrary component attachment through World, cross-world transfers, reference/relationship cleanup, spatial indexes, generic joins, systems/scheduling, rendering, and external binary asset management. No privileged player is introduced.
 
-### Milestone B — A living world
+### 2.6 — Spatial infrastructure
 
-- [ ] **2.6 — Spatial collision.** Terrain walkability, independent entity collision masks, multi-cell footprints and movement validation.
-- [ ] **2.7 — Actions.** Represent attempted interactions; begin with `Wait` and `Move`. Distinguish available action vocabulary from currently legal actions.
-- [ ] **2.8 — Events.** Represent what actually happened following accepted actions; distinguish rejected attempts from successful state changes.
-- [ ] **2.9 — Simulation state.** Establish simulation clock, turn management, action execution and controlled state transitions. Keep rejected operations from partially mutating the world.
+- [x] 2.6.1 — Spatial geometry contract
+- [x] 2.6.2 — Footprint resolution and boundary validation
+- [x] 2.6.3 — Terrain collision detection
+- [x] 2.6.4 — Entity overlap detection
+- [x] 2.6.5 — Spatial indexing
+  - [x] Sparse bidirectional index
+  - [x] Insertion, removal and replacement
+  - [x] Index reconstruction
+  - [x] Indexed overlap queries
+  - [x] World ownership and lifecycle synchronization
+- [x] 2.6.6 — Placement and movement feasibility
+  - [x] Placement geometry resolution
+  - [x] Terrain obstruction enumeration
+  - [x] Combined placement assessment
+  - [x] Runtime entity movement assessment
+  - [x] Relative movement assessment
+  - [x] Regression and consistency tests
+- [x] 2.6.7 — Spatial integration implementation
+  - [x] Spawn geometry integration
+  - [x] World relocation primitive
+  - [x] Public atomicity regression tests
+  - [x] Cross-level relocation
+  - [x] Focused spatial integration regression
+  - [ ] Final full regression and white-box verification
 
-**Exit criterion:** A deterministic, testable simulation that can process simple actions, enforce physical rules and report resulting events without a graphical window.
+#### Architectural contracts
+
+- Location is the authoritative spatial component.
+- SpatialIndex is derived from authoritative world state.
+- Entity identity is preserved during relocation.
+- Solid footprint geometry is independent of sprite geometry.
+- Spatial assessments do not mutate world state.
+- Spatial intersections are information, not gameplay decisions.
+- Recoverable relocation failures preserve world state.
+- Agents must not receive privileged internal assessments.
+- No entity is privileged as the player.
+
+#### Verification
+
+- Focused spatial tests: 138 passed, 0 failed.
+- Projected full regression: 893 passing tests.
+- Final full regression: pending.
+
+#### Next milestone
+
+2.7 — Actions
 
 ### Milestone C — A controllable world
 
