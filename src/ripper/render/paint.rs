@@ -2,13 +2,13 @@
 // Libraries
 //-----------------------------------------------------
 
+use crate::ripper::content::Registry;
 use crate::ripper::content::ids::TerrainDefId;
 use crate::ripper::content::sprite::SpriteCell;
-use crate::ripper::content::Registry;
 use crate::ripper::core::grid::Grid;
 use crate::ripper::core::position::Position;
-use crate::ripper::world::level::Level;
 use crate::ripper::world::ids::LevelId;
+use crate::ripper::world::level::Level;
 use crate::ripper::world::world::World;
 
 use super::frame::{Cell, Frame, blank_frame};
@@ -25,13 +25,17 @@ pub fn paint_terrain(frame: &mut Frame, grid: &Grid<TerrainDefId>, registry: &Re
 
     for row in 0..grid.height() {
         for col in 0..grid.width() {
-            let id = grid.get(Position::new(row, col)).expect("cell inside the grid");
+            let id = grid
+                .get(Position::new(row, col))
+                .expect("cell inside the grid");
             let terrain = registry.get(*id);
 
             let glyph = terrain.glyph.unwrap_or(' ');
             let cell = Cell::new(glyph, terrain.fg_color, terrain.bg_color);
 
-            *frame.get_mut(Position::new(row, col)).expect("cell inside the frame") = cell;
+            *frame
+                .get_mut(Position::new(row, col))
+                .expect("cell inside the frame") = cell;
         }
     }
 }
@@ -82,37 +86,24 @@ pub fn paint_cell(sprite_cell: &SpriteCell, below: Cell) -> Cell {
 ///
 /// Sprite cells outside the frame are clipped.
 /// Transparent channels preserve the underlying cell.
-pub fn paint_sprite(
-    frame: &mut Frame,
-    sprite: &Grid<SpriteCell>,
-    anchor: Position,
-) {
+pub fn paint_sprite(frame: &mut Frame, sprite: &Grid<SpriteCell>, anchor: Position) {
     if !frame.in_bounds(anchor) {
         return;
     }
 
-    let width = sprite.width()
-        .min(frame.width() - anchor.col);
+    let width = sprite.width().min(frame.width() - anchor.col);
 
-    let height = sprite.height()
-        .min(frame.height() - anchor.row);
+    let height = sprite.height().min(frame.height() - anchor.row);
 
     for row in 0..height {
         for col in 0..width {
             let source = Position::new(row, col);
 
-            let target = Position::new(
-                anchor.row + row,
-                anchor.col + col,
-            );
+            let target = Position::new(anchor.row + row, anchor.col + col);
 
-            let sprite_cell = sprite
-                .get(source)
-                .expect("source must be inside sprite");
+            let sprite_cell = sprite.get(source).expect("source must be inside sprite");
 
-            let below = frame
-                .get_mut(target)
-                .expect("target must be inside frame");
+            let below = frame.get_mut(target).expect("target must be inside frame");
 
             *below = paint_cell(sprite_cell, *below);
         }
@@ -129,38 +120,22 @@ pub fn paint_sprite(
 /// Equal layers are ordered by local runtime identity.
 ///
 /// Sprite cells outside the frame are clipped.
-pub fn paint_entities(
-    frame: &mut Frame,
-    world: &World,
-    level_id: LevelId,
-) {
+pub fn paint_entities(frame: &mut Frame, world: &World, level_id: LevelId) {
     let mut entries: Vec<_> = world
         .entities_on_level(level_id)
         .map(|(id, location)| {
-            let entity = world
-                .get_entity(id)
-                .expect("queried entity must exist");
+            let entity = world.get_entity(id).expect("queried entity must exist");
 
-            let definition = world
-                .registry()
-                .get(entity.def_id());
+            let definition = world.registry().get(entity.def_id());
 
             (id, location.position(), definition)
         })
         .collect();
 
-    entries.sort_unstable_by_key(
-        |(id, _, definition)| {
-            (definition.layer(), id.value())
-        }
-    );
+    entries.sort_unstable_by_key(|(id, _, definition)| (definition.layer(), id.value()));
 
     for (_, anchor, definition) in entries {
-        paint_sprite(
-            frame,
-            definition.sprite(),
-            anchor,
-        );
+        paint_sprite(frame, definition.sprite(), anchor);
     }
 }
 
@@ -174,19 +149,12 @@ pub fn paint_entities(
 /// located on that level.
 ///
 /// Returns None if the level does not exist.
-pub fn paint_world_level(
-    world: &World,
-    level_id: LevelId,
-) -> Option<Frame> {
+pub fn paint_world_level(world: &World, level_id: LevelId) -> Option<Frame> {
     let level = world.get_level(level_id)?;
 
     let mut frame = paint_level(level);
 
-    paint_entities(
-        &mut frame,
-        world,
-        level_id,
-    );
+    paint_entities(&mut frame, world, level_id);
 
     Some(frame)
 }

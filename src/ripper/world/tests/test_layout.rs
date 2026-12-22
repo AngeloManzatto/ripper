@@ -4,9 +4,9 @@
 
 use super::super::layout::{LayoutError, parse_layout};
 
-use crate::ripper::core::position::Position;
 use crate::ripper::content::ids::TerrainDefId;
 use crate::ripper::content::{Registry, RegistryDefs};
+use crate::ripper::core::position::Position;
 
 use crate::ripper::test_support::{EMPTY_ID, WALL_ID, base_registry, block, empty, void, wall};
 

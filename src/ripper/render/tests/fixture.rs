@@ -4,10 +4,7 @@
 
 use std::sync::Arc;
 
-use crate::ripper::content::{
-    Registry,
-    RegistryDefs,
-};
+use crate::ripper::content::{Registry, RegistryDefs};
 
 use crate::ripper::content::defs::entity::EntityDef;
 use crate::ripper::content::sprite::SpriteCell;
@@ -24,11 +21,7 @@ use crate::ripper::test_support::{empty, wall};
 // Test Helpers
 //-----------------------------------------------------
 
-fn entity_definition(
-    name: &str,
-    layer: u8,
-    glyph: char,
-) -> EntityDef {
+fn entity_definition(name: &str, layer: u8, glyph: char) -> EntityDef {
     EntityDef::new(
         String::from(name),
         layer,
@@ -44,9 +37,7 @@ fn entity_definition(
     )
 }
 
-pub(super) fn world_with_paint_levels()
-    -> (World, LevelId, LevelId)
-{
+pub(super) fn world_with_paint_levels() -> (World, LevelId, LevelId) {
     let registry = Arc::new(Registry::new(RegistryDefs {
         terrains: vec![empty(), wall()],
 
@@ -59,15 +50,9 @@ pub(super) fn world_with_paint_levels()
         ..Default::default()
     }));
 
-    let level_a = Level::from_layout(
-        "#..\n...",
-        Arc::clone(&registry),
-    ).unwrap();
+    let level_a = Level::from_layout("#..\n...", Arc::clone(&registry)).unwrap();
 
-    let level_b = Level::from_layout(
-        "#..\n...",
-        Arc::clone(&registry),
-    ).unwrap();
+    let level_b = Level::from_layout("#..\n...", Arc::clone(&registry)).unwrap();
 
     let mut world = World::new(registry);
 

@@ -32,24 +32,21 @@ fn test_id() -> RuntimeId<TestEntity> {
 
 #[test]
 fn new_component_store_is_empty() {
-    let store =
-        ComponentStore::<TestEntity, TestComponent>::new();
+    let store = ComponentStore::<TestEntity, TestComponent>::new();
 
     assert!(store.is_empty());
 }
 
 #[test]
 fn new_component_store_has_zero_components() {
-    let store =
-        ComponentStore::<TestEntity, TestComponent>::new();
+    let store = ComponentStore::<TestEntity, TestComponent>::new();
 
     assert_eq!(store.len(), 0);
 }
 
 #[test]
 fn default_component_store_is_empty() {
-    let store =
-        ComponentStore::<TestEntity, TestComponent>::default();
+    let store = ComponentStore::<TestEntity, TestComponent>::default();
 
     assert!(store.is_empty());
     assert_eq!(store.len(), 0);
@@ -61,8 +58,7 @@ fn default_component_store_is_empty() {
 
 #[test]
 fn component_can_be_attached() {
-    let mut store =
-        ComponentStore::<TestEntity, TestComponent>::new();
+    let mut store = ComponentStore::<TestEntity, TestComponent>::new();
 
     let id = test_id();
 
@@ -75,8 +71,7 @@ fn component_can_be_attached() {
 
 #[test]
 fn attached_component_can_be_retrieved() {
-    let mut store =
-        ComponentStore::<TestEntity, u32>::new();
+    let mut store = ComponentStore::<TestEntity, u32>::new();
 
     let id = test_id();
 
@@ -86,8 +81,7 @@ fn attached_component_can_be_retrieved() {
 
 #[test]
 fn unknown_identity_has_no_component() {
-    let store =
-        ComponentStore::<TestEntity, u32>::new();
+    let store = ComponentStore::<TestEntity, u32>::new();
 
     let id = test_id();
 
@@ -97,14 +91,11 @@ fn unknown_identity_has_no_component() {
 
 #[test]
 fn duplicate_component_attachment_is_rejected() {
-    let mut store =
-        ComponentStore::<TestEntity, String>::new();
+    let mut store = ComponentStore::<TestEntity, String>::new();
 
     let id = test_id();
 
-    assert!(
-        store.attach(id, String::from("original")).is_ok()
-    );
+    assert!(store.attach(id, String::from("original")).is_ok());
 
     assert_eq!(
         store.attach(id, String::from("replacement")),
@@ -113,16 +104,12 @@ fn duplicate_component_attachment_is_rejected() {
 
     assert_eq!(store.len(), 1);
 
-    assert_eq!(
-        store.get(id).map(String::as_str),
-        Some("original"),
-    );
+    assert_eq!(store.get(id).map(String::as_str), Some("original"),);
 }
 
 #[test]
 fn different_identities_have_independent_components() {
-    let mut store =
-        ComponentStore::<TestEntity, u32>::new();
+    let mut store = ComponentStore::<TestEntity, u32>::new();
 
     let a = test_id();
     let b = RuntimeId::new(a.namespace(), 1);
@@ -141,8 +128,7 @@ fn different_identities_have_independent_components() {
 
 #[test]
 fn component_can_be_modified() {
-    let mut store =
-        ComponentStore::<TestEntity, u32>::new();
+    let mut store = ComponentStore::<TestEntity, u32>::new();
 
     let id = test_id();
 
@@ -156,8 +142,7 @@ fn component_can_be_modified() {
 
 #[test]
 fn mutable_access_to_unknown_identity_returns_none() {
-    let mut store =
-        ComponentStore::<TestEntity, u32>::new();
+    let mut store = ComponentStore::<TestEntity, u32>::new();
 
     assert!(store.get_mut(test_id()).is_none());
 }
@@ -168,19 +153,13 @@ fn mutable_access_to_unknown_identity_returns_none() {
 
 #[test]
 fn component_can_be_removed() {
-    let mut store =
-        ComponentStore::<TestEntity, String>::new();
+    let mut store = ComponentStore::<TestEntity, String>::new();
 
     let id = test_id();
 
-    assert!(
-        store.attach(id, String::from("Vision")).is_ok()
-    );
+    assert!(store.attach(id, String::from("Vision")).is_ok());
 
-    assert_eq!(
-        store.remove(id),
-        Some(String::from("Vision")),
-    );
+    assert_eq!(store.remove(id), Some(String::from("Vision")),);
 
     assert!(!store.contains(id));
     assert!(store.get(id).is_none());
@@ -189,8 +168,7 @@ fn component_can_be_removed() {
 
 #[test]
 fn removing_unknown_component_returns_none() {
-    let mut store =
-        ComponentStore::<TestEntity, u32>::new();
+    let mut store = ComponentStore::<TestEntity, u32>::new();
 
     let a = test_id();
     let b = RuntimeId::new(a.namespace(), 1);
@@ -204,8 +182,7 @@ fn removing_unknown_component_returns_none() {
 
 #[test]
 fn component_can_be_reattached_to_same_identity() {
-    let mut store =
-        ComponentStore::<TestEntity, u32>::new();
+    let mut store = ComponentStore::<TestEntity, u32>::new();
 
     let id = test_id();
 
@@ -224,8 +201,7 @@ fn component_can_be_reattached_to_same_identity() {
 
 #[test]
 fn component_iteration_preserves_identity_order() {
-    let mut store =
-        ComponentStore::<TestEntity, u32>::new();
+    let mut store = ComponentStore::<TestEntity, u32>::new();
 
     let a = test_id();
     let b = RuntimeId::new(a.namespace(), 1);
@@ -238,19 +214,12 @@ fn component_iteration_preserves_identity_order() {
         .map(|(id, component)| (id, *component))
         .collect();
 
-    assert_eq!(
-        components,
-        vec![
-            (a, 100),
-            (b, 50),
-        ],
-    );
+    assert_eq!(components, vec![(a, 100), (b, 50),],);
 }
 
 #[test]
 fn components_can_be_modified_during_iteration() {
-    let mut store =
-        ComponentStore::<TestEntity, u32>::new();
+    let mut store = ComponentStore::<TestEntity, u32>::new();
 
     let a = test_id();
     let b = RuntimeId::new(a.namespace(), 1);
@@ -269,8 +238,7 @@ fn components_can_be_modified_during_iteration() {
 
 #[test]
 fn empty_component_store_has_no_iteration_items() {
-    let mut store =
-        ComponentStore::<TestEntity, u32>::new();
+    let mut store = ComponentStore::<TestEntity, u32>::new();
 
     assert_eq!(store.iter().count(), 0);
     assert_eq!(store.iter_mut().count(), 0);
@@ -290,8 +258,7 @@ fn components_are_isolated_across_namespaces() {
     let a = RuntimeId::new(namespace_a, 0);
     let b = RuntimeId::new(namespace_b, 0);
 
-    let mut store =
-        ComponentStore::<TestEntity, u32>::new();
+    let mut store = ComponentStore::<TestEntity, u32>::new();
 
     assert!(store.attach(a, 100).is_ok());
     assert!(store.attach(b, 50).is_ok());
@@ -309,8 +276,7 @@ fn components_are_isolated_across_authorities() {
     let a = test_id();
     let b = test_id();
 
-    let mut store =
-        ComponentStore::<TestEntity, u32>::new();
+    let mut store = ComponentStore::<TestEntity, u32>::new();
 
     assert!(store.attach(a, 100).is_ok());
     assert!(store.attach(b, 200).is_ok());
@@ -328,8 +294,7 @@ fn foreign_identity_cannot_access_existing_component() {
     let a = test_id();
     let foreign = test_id();
 
-    let mut store =
-        ComponentStore::<TestEntity, u32>::new();
+    let mut store = ComponentStore::<TestEntity, u32>::new();
 
     assert!(store.attach(a, 100).is_ok());
 
@@ -350,24 +315,17 @@ fn foreign_identity_cannot_access_existing_component() {
 fn same_entity_can_have_different_component_types() {
     let id = test_id();
 
-    let mut numbers =
-        ComponentStore::<TestEntity, u32>::new();
+    let mut numbers = ComponentStore::<TestEntity, u32>::new();
 
-    let mut strings =
-        ComponentStore::<TestEntity, String>::new();
+    let mut strings = ComponentStore::<TestEntity, String>::new();
 
     assert!(numbers.attach(id, 100).is_ok());
 
-    assert!(
-        strings.attach(id, String::from("Vision")).is_ok()
-    );
+    assert!(strings.attach(id, String::from("Vision")).is_ok());
 
     assert_eq!(numbers.get(id), Some(&100));
 
-    assert_eq!(
-        strings.get(id).map(String::as_str),
-        Some("Vision"),
-    );
+    assert_eq!(strings.get(id).map(String::as_str), Some("Vision"),);
 
     assert_eq!(numbers.remove(id), Some(100));
 
@@ -389,8 +347,7 @@ fn component_store_accepts_allocated_runtime_identity() {
 
     let id = entities.insert(TestEntity).ok().unwrap();
 
-    let mut components =
-        ComponentStore::<TestEntity, u32>::new();
+    let mut components = ComponentStore::<TestEntity, u32>::new();
 
     assert!(components.attach(id, 100).is_ok());
 

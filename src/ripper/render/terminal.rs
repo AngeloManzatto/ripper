@@ -2,8 +2,8 @@
 // Libraries
 //-----------------------------------------------------
 
-use crate::ripper::render::frame::Frame;
 use crate::ripper::core::position::Position;
+use crate::ripper::render::frame::Frame;
 
 //-----------------------------------------------------
 // Frame to text
@@ -15,7 +15,9 @@ pub fn frame_to_text(frame: &Frame) -> String {
     for row in 0..frame.height() {
         for col in 0..frame.width() {
             // 1. get the cell at (col, row) from the frame
-            let cell = frame.get(Position::new(row, col)).expect("cell in range must exist");
+            let cell = frame
+                .get(Position::new(row, col))
+                .expect("cell in range must exist");
 
             // 2. push its glyph onto `text`
             text.push(cell.glyph);
@@ -39,7 +41,9 @@ pub fn frame_to_ansi(frame: &Frame) -> String {
     for row in 0..frame.height() {
         for col in 0..frame.width() {
             // 1. get the cell
-            let cell = frame.get(Position::new(row, col)).expect("cell in range must exist");
+            let cell = frame
+                .get(Position::new(row, col))
+                .expect("cell in range must exist");
 
             // 2. push_str the foreground code, then the background code
             let fg_color_str = format!(

@@ -2,19 +2,12 @@
 // Libraries
 //-----------------------------------------------------
 
-use crate::ripper::core::namespace::{
-    NamespaceAuthority,
-    NamespaceToken,
-    NamespaceId,
-};
+use crate::ripper::core::namespace::{NamespaceAuthority, NamespaceId, NamespaceToken};
 
 use std::collections::{BTreeSet, HashSet};
 use std::mem::size_of;
 
-use crate::ripper::core::runtime_id::{
-    RuntimeId,
-    IdAllocator,
-};
+use crate::ripper::core::runtime_id::{IdAllocator, RuntimeId};
 
 //-----------------------------------------------------
 // Test helpers
@@ -120,10 +113,7 @@ fn runtime_ids_are_orderable() {
     ids.insert(RuntimeId::<ObjectA>::new(namespace, 1));
     ids.insert(RuntimeId::<ObjectA>::new(namespace, 2));
 
-    let values: Vec<u64> = ids
-        .into_iter()
-        .map(|id| id.value())
-        .collect();
+    let values: Vec<u64> = ids.into_iter().map(|id| id.value()).collect();
 
     assert_eq!(values, vec![1, 2, 3]);
 }
@@ -232,9 +222,18 @@ fn allocator_starts_at_zero() {
 fn allocator_produces_sequential_ids() {
     let mut allocator = IdAllocator::<ObjectA>::new(namespace_token());
 
-    assert_eq!(allocator.allocate(), Some(RuntimeId::new(allocator.namespace(), 0)));
-    assert_eq!(allocator.allocate(), Some(RuntimeId::new(allocator.namespace(), 1)));
-    assert_eq!(allocator.allocate(), Some(RuntimeId::new(allocator.namespace(), 2)));
+    assert_eq!(
+        allocator.allocate(),
+        Some(RuntimeId::new(allocator.namespace(), 0))
+    );
+    assert_eq!(
+        allocator.allocate(),
+        Some(RuntimeId::new(allocator.namespace(), 1))
+    );
+    assert_eq!(
+        allocator.allocate(),
+        Some(RuntimeId::new(allocator.namespace(), 2))
+    );
 }
 
 #[test]
@@ -308,7 +307,10 @@ fn allocator_supports_debug_without_object_debug() {
 
     assert_eq!(
         format!("{:?}", allocator),
-        format!("IdAllocator {{ namespace: {:?}, next: Some(0) }}", allocator.namespace())
+        format!(
+            "IdAllocator {{ namespace: {:?}, next: Some(0) }}",
+            allocator.namespace()
+        )
     );
 }
 

@@ -2,16 +2,13 @@
 // Libraries
 //-----------------------------------------------------
 
-use crate::ripper::core::namespace::{
-    NamespaceAuthority,
-    NamespaceToken,
-};
+use crate::ripper::core::namespace::{NamespaceAuthority, NamespaceToken};
 
 use crate::ripper::content::ids::EntityDefId;
 
 use crate::ripper::world::entity::Entity;
-use crate::ripper::world::ids::EntityId;
 use crate::ripper::world::entity_store::EntityStore;
+use crate::ripper::world::ids::EntityId;
 
 //-----------------------------------------------------
 // Test helpers
@@ -51,9 +48,7 @@ fn entity_store_preserves_entity_definition() {
 
     let def_id = EntityDefId::new(7);
 
-    let id = store
-        .insert(Entity::new(def_id))
-        .unwrap();
+    let id = store.insert(Entity::new(def_id)).unwrap();
 
     let entity = store.get(id).unwrap();
 
@@ -66,13 +61,9 @@ fn entities_sharing_definition_have_distinct_identities() {
 
     let def_id = EntityDefId::new(7);
 
-    let a = store
-        .insert(Entity::new(def_id))
-        .unwrap();
+    let a = store.insert(Entity::new(def_id)).unwrap();
 
-    let b = store
-        .insert(Entity::new(def_id))
-        .unwrap();
+    let b = store.insert(Entity::new(def_id)).unwrap();
 
     assert_ne!(a, b);
 
@@ -102,37 +93,25 @@ fn entity_removal_retires_identity() {
     assert!(store.get(old_id).is_none());
     assert!(store.get(new_id).is_some());
 
-    assert_eq!(
-        store.get(new_id).unwrap().def_id(),
-        def_id,
-    );
+    assert_eq!(store.get(new_id).unwrap().def_id(), def_id,);
 }
 
 #[test]
 fn entity_iteration_preserves_identity_and_definition() {
     let mut store = EntityStore::new(namespace_token());
 
-    let a = store
-        .insert(Entity::new(EntityDefId::new(1)))
-        .unwrap();
+    let a = store.insert(Entity::new(EntityDefId::new(1))).unwrap();
 
-    let b = store
-        .insert(Entity::new(EntityDefId::new(2)))
-        .unwrap();
+    let b = store.insert(Entity::new(EntityDefId::new(2))).unwrap();
 
     let actual: Vec<_> = store
         .iter()
-        .map(|(id, entity)| {
-            (id, entity.def_id())
-        })
+        .map(|(id, entity)| (id, entity.def_id()))
         .collect();
 
     assert_eq!(
         actual,
-        vec![
-            (a, EntityDefId::new(1)),
-            (b, EntityDefId::new(2)),
-        ]
+        vec![(a, EntityDefId::new(1)), (b, EntityDefId::new(2)),]
     );
 }
 
@@ -140,21 +119,13 @@ fn entity_iteration_preserves_identity_and_definition() {
 fn entity_stores_reject_foreign_entity_identities() {
     let mut authority = NamespaceAuthority::new();
 
-    let mut a = EntityStore::new(
-        authority.allocate().unwrap()
-    );
+    let mut a = EntityStore::new(authority.allocate().unwrap());
 
-    let mut b = EntityStore::new(
-        authority.allocate().unwrap()
-    );
+    let mut b = EntityStore::new(authority.allocate().unwrap());
 
-    let goblin = a
-        .insert(Entity::new(EntityDefId::new(1)))
-        .unwrap();
+    let goblin = a.insert(Entity::new(EntityDefId::new(1))).unwrap();
 
-    let dragon = b
-        .insert(Entity::new(EntityDefId::new(2)))
-        .unwrap();
+    let dragon = b.insert(Entity::new(EntityDefId::new(2))).unwrap();
 
     assert_eq!(goblin.value(), dragon.value());
     assert_ne!(goblin, dragon);
@@ -164,15 +135,9 @@ fn entity_stores_reject_foreign_entity_identities() {
     assert!(b.get_mut(goblin).is_none());
     assert!(b.remove(goblin).is_none());
 
-    assert_eq!(
-        a.get(goblin).unwrap().def_id(),
-        EntityDefId::new(1),
-    );
+    assert_eq!(a.get(goblin).unwrap().def_id(), EntityDefId::new(1),);
 
-    assert_eq!(
-        b.get(dragon).unwrap().def_id(),
-        EntityDefId::new(2),
-    );
+    assert_eq!(b.get(dragon).unwrap().def_id(), EntityDefId::new(2),);
 
     assert_eq!(a.len(), 1);
     assert_eq!(b.len(), 1);

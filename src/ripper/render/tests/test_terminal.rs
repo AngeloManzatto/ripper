@@ -10,8 +10,8 @@ use super::super::terminal::{frame_to_ansi, frame_to_text};
 use crate::ripper::content::ids::TerrainDefId;
 use crate::ripper::content::{Registry, RegistryDefs};
 use crate::ripper::core::color::Color;
-use crate::ripper::core::position::Position;
 use crate::ripper::core::grid::Grid;
+use crate::ripper::core::position::Position;
 use crate::ripper::render::paint::paint_terrain;
 use crate::ripper::test_support::{base_registry, block, empty, void, wall};
 use crate::ripper::world::layout::parse_layout;
@@ -120,7 +120,8 @@ fn the_text_has_one_line_per_frame_row() {
 #[test]
 fn one_cell_is_wrapped_in_its_colours_and_a_reset() {
     let mut frame = blank_frame(1, 1);
-    *frame.get_mut(Position::new(0, 0)).unwrap() = Cell::new('#', Color::new(1, 2, 3), Color::new(4, 5, 6));
+    *frame.get_mut(Position::new(0, 0)).unwrap() =
+        Cell::new('#', Color::new(1, 2, 3), Color::new(4, 5, 6));
 
     assert_eq!(
         frame_to_ansi(&frame),
@@ -139,8 +140,10 @@ fn a_blank_cell_is_white_on_black() {
 #[test]
 fn every_cell_carries_its_own_colours() {
     let mut frame = blank_frame(2, 1);
-    *frame.get_mut(Position::new(0, 0)).unwrap() = Cell::new('a', Color::new(1, 1, 1), Color::new(2, 2, 2));
-    *frame.get_mut(Position::new(0, 1)).unwrap() = Cell::new('b', Color::new(3, 3, 3), Color::new(4, 4, 4));
+    *frame.get_mut(Position::new(0, 0)).unwrap() =
+        Cell::new('a', Color::new(1, 1, 1), Color::new(2, 2, 2));
+    *frame.get_mut(Position::new(0, 1)).unwrap() =
+        Cell::new('b', Color::new(3, 3, 3), Color::new(4, 4, 4));
 
     assert_eq!(
         frame_to_ansi(&frame),

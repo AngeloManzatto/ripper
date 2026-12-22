@@ -36,10 +36,7 @@ fn level_insertion_returns_level_identity() {
 
     let registry = Arc::new(base_registry());
 
-    let level = Level::from_layout(
-        "#.",
-        registry,
-    ).unwrap();
+    let level = Level::from_layout("#.", registry).unwrap();
 
     let id: LevelId = store.insert(level).unwrap();
 
@@ -62,15 +59,9 @@ fn different_levels_have_independent_identities() {
 
     let registry = Arc::new(base_registry());
 
-    let first = Level::from_layout(
-        "#.",
-        Arc::clone(&registry),
-    ).unwrap();
+    let first = Level::from_layout("#.", Arc::clone(&registry)).unwrap();
 
-    let second = Level::from_layout(
-        "...",
-        Arc::clone(&registry),
-    ).unwrap();
+    let second = Level::from_layout("...", Arc::clone(&registry)).unwrap();
 
     let a: LevelId = store.insert(first).unwrap();
     let b: LevelId = store.insert(second).unwrap();

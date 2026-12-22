@@ -5,9 +5,9 @@
 use std::collections::HashMap;
 use std::path::Path;
 
+use crate::ripper::content::RegistryDefs;
 use crate::ripper::content::defs::terrain::TerrainDef;
 use crate::ripper::core::error::FileError;
-use crate::ripper::content::RegistryDefs;
 
 //-----------------------------------------------------
 // Constants

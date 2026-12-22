@@ -12,7 +12,6 @@ use crate::ripper::content::ids::TerrainDefId;
 use crate::ripper::content::defs::sound::{SoundDef, Wave};
 use crate::ripper::content::ids::SoundDefId;
 
-
 use super::super::load_registry::load_registry;
 
 //-----------------------------------------------------
@@ -22,8 +21,8 @@ use super::super::load_registry::load_registry;
 // The real `assets/packs` folder of the project, not a temporary one.
 fn packs_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-    .join("assets")
-    .join("packs")
+        .join("assets")
+        .join("packs")
 }
 
 fn base_with_sounds() -> Registry {
@@ -86,8 +85,14 @@ fn the_base_pack_loads_its_sounds_in_file_order() {
     let registry = base_with_sounds();
 
     assert_eq!(registry.table::<SoundDef>().len(), 2);
-    assert_eq!(registry.id_of::<SoundDef>("base:beep"), Some(SoundDefId::new(0)));
-    assert_eq!(registry.id_of::<SoundDef>("base:click"), Some(SoundDefId::new(1)));
+    assert_eq!(
+        registry.id_of::<SoundDef>("base:beep"),
+        Some(SoundDefId::new(0))
+    );
+    assert_eq!(
+        registry.id_of::<SoundDef>("base:click"),
+        Some(SoundDefId::new(1))
+    );
 }
 
 #[test]

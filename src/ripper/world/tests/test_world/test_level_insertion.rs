@@ -2,12 +2,12 @@
 // Libraries
 //-----------------------------------------------------
 
-use std::sync::Arc;
 use crate::ripper::test_support::base_registry;
 use crate::ripper::world::ids::LevelId;
 use crate::ripper::world::level::Level;
 use crate::ripper::world::world::LevelInsertError;
 use crate::ripper::world::world::World;
+use std::sync::Arc;
 
 //-----------------------------------------------------
 // Level insertion and lookup
@@ -19,18 +19,12 @@ fn level_can_be_added_to_world() {
 
     let mut world = World::new(Arc::clone(&registry));
 
-    let level = Level::from_layout(
-        "#.",
-        registry,
-    ).unwrap();
+    let level = Level::from_layout("#.", registry).unwrap();
 
     let id: LevelId = world.add_level(level).unwrap();
 
     assert_eq!(id.value(), 0);
-    assert_eq!(
-        id.namespace().authority(),
-        world.authority_id(),
-    );
+    assert_eq!(id.namespace().authority(), world.authority_id(),);
 
     assert_eq!(world.level_count(), 1);
 
@@ -45,15 +39,9 @@ fn world_can_contain_multiple_levels() {
 
     let mut world = World::new(Arc::clone(&registry));
 
-    let first = Level::from_layout(
-        "#.",
-        Arc::clone(&registry),
-    ).unwrap();
+    let first = Level::from_layout("#.", Arc::clone(&registry)).unwrap();
 
-    let second = Level::from_layout(
-        "...",
-        Arc::clone(&registry),
-    ).unwrap();
+    let second = Level::from_layout("...", Arc::clone(&registry)).unwrap();
 
     let a = world.add_level(first).unwrap();
     let b = world.add_level(second).unwrap();
@@ -63,15 +51,9 @@ fn world_can_contain_multiple_levels() {
 
     assert_eq!(world.level_count(), 2);
 
-    assert_eq!(
-        world.get_level(a).unwrap().terrain().width(),
-        2,
-    );
+    assert_eq!(world.get_level(a).unwrap().terrain().width(), 2,);
 
-    assert_eq!(
-        world.get_level(b).unwrap().terrain().width(),
-        3,
-    );
+    assert_eq!(world.get_level(b).unwrap().terrain().width(), 3,);
 }
 
 #[test]
@@ -81,17 +63,11 @@ fn world_rejects_level_with_different_registry() {
 
     let mut world = World::new(Arc::clone(&registry));
 
-    let level = Level::from_layout(
-        "#.",
-        Arc::clone(&other_registry),
-    ).unwrap();
+    let level = Level::from_layout("#.", Arc::clone(&other_registry)).unwrap();
 
     match world.add_level(level) {
         Err(LevelInsertError::RegistryMismatch(returned)) => {
-            assert!(std::ptr::eq(
-                returned.registry(),
-                other_registry.as_ref(),
-            ));
+            assert!(std::ptr::eq(returned.registry(), other_registry.as_ref(),));
         }
 
         _ => panic!("expected registry mismatch"),
@@ -99,10 +75,7 @@ fn world_rejects_level_with_different_registry() {
 
     assert_eq!(world.level_count(), 0);
 
-    let valid_level = Level::from_layout(
-        "#.",
-        registry,
-    ).unwrap();
+    let valid_level = Level::from_layout("#.", registry).unwrap();
 
     let id = world.add_level(valid_level).unwrap();
 
@@ -115,10 +88,7 @@ fn unknown_level_identity_returns_none() {
 
     let mut world = World::new(Arc::clone(&registry));
 
-    let level = Level::from_layout(
-        "#.",
-        registry,
-    ).unwrap();
+    let level = Level::from_layout("#.", registry).unwrap();
 
     let id = world.add_level(level).unwrap();
 
@@ -134,15 +104,9 @@ fn foreign_level_identity_cannot_access_local_level() {
     let mut a = World::new(Arc::clone(&registry));
     let mut b = World::new(Arc::clone(&registry));
 
-    let first = Level::from_layout(
-        "#.",
-        Arc::clone(&registry),
-    ).unwrap();
+    let first = Level::from_layout("#.", Arc::clone(&registry)).unwrap();
 
-    let second = Level::from_layout(
-        "...",
-        registry,
-    ).unwrap();
+    let second = Level::from_layout("...", registry).unwrap();
 
     let id_a = a.add_level(first).unwrap();
     let id_b = b.add_level(second).unwrap();

@@ -9,15 +9,15 @@ use crate::ripper::core::color::Color;
 
 use crate::ripper::content::ids::MAX_DEFS_PER_KIND;
 
-use super::super::rules::{check_count, check_counts, validate_unique_glyphs, validate_defs};
+use super::super::rules::{check_count, check_counts, validate_defs, validate_unique_glyphs};
 
+use crate::ripper::content::RegistryDefs;
 use crate::ripper::content::defs::entity::EntityDef;
 use crate::ripper::content::defs::sound::{SoundDef, Wave};
 use crate::ripper::content::sprite::SpriteCell;
-use crate::ripper::content::RegistryDefs;
 use crate::ripper::core::error::FileError;
 use crate::ripper::core::grid::Grid;
-use crate::ripper::test_support::{wall, empty};
+use crate::ripper::test_support::{empty, wall};
 
 //-----------------------------------------------------
 // Helpers
@@ -109,7 +109,12 @@ fn up_to_the_limit_is_fine() {
     let mut errors = Vec::new();
 
     check_count("terrain", 0, Path::new("packs"), &mut errors);
-    check_count("terrain", MAX_DEFS_PER_KIND, Path::new("packs"), &mut errors);
+    check_count(
+        "terrain",
+        MAX_DEFS_PER_KIND,
+        Path::new("packs"),
+        &mut errors,
+    );
 
     assert!(errors.is_empty());
 }
@@ -118,18 +123,32 @@ fn up_to_the_limit_is_fine() {
 fn over_the_limit_is_an_error_that_shows_the_count() {
     let mut errors = Vec::new();
 
-    check_count("terrain", MAX_DEFS_PER_KIND + 1, Path::new("packs"), &mut errors);
+    check_count(
+        "terrain",
+        MAX_DEFS_PER_KIND + 1,
+        Path::new("packs"),
+        &mut errors,
+    );
 
     assert_eq!(errors.len(), 1);
     assert_eq!(errors[0].path, PathBuf::from("packs"));
-    assert!(errors[0].message.contains(&(MAX_DEFS_PER_KIND + 1).to_string()));
+    assert!(
+        errors[0]
+            .message
+            .contains(&(MAX_DEFS_PER_KIND + 1).to_string())
+    );
 }
 
 #[test]
 fn the_error_names_the_kind_that_is_over() {
     let mut errors = Vec::new();
 
-    check_count("entity", MAX_DEFS_PER_KIND + 1, Path::new("packs"), &mut errors);
+    check_count(
+        "entity",
+        MAX_DEFS_PER_KIND + 1,
+        Path::new("packs"),
+        &mut errors,
+    );
 
     assert!(errors[0].message.contains("entity"));
 }

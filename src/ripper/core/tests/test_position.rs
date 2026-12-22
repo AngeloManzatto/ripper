@@ -28,18 +28,12 @@ fn origin_is_valid() {
 
 #[test]
 fn position_uses_value_equality() {
-    assert_eq!(
-        Position::new(2, 5),
-        Position::new(2, 5)
-    );
+    assert_eq!(Position::new(2, 5), Position::new(2, 5));
 }
 
 #[test]
 fn row_and_column_are_distinct() {
-    assert_ne!(
-        Position::new(2, 5),
-        Position::new(5, 2)
-    );
+    assert_ne!(Position::new(2, 5), Position::new(5, 2));
 }
 
 #[test]
@@ -85,50 +79,35 @@ fn offset_preserves_displacement() {
 fn positive_offset() {
     let pos = Position::new(2, 3);
 
-    assert_eq!(
-        pos.offset(Offset::new(1, 2)),
-        Some(Position::new(3, 5))
-    );
+    assert_eq!(pos.offset(Offset::new(1, 2)), Some(Position::new(3, 5)));
 }
 
 #[test]
 fn negative_offset() {
     let pos = Position::new(3, 5);
 
-    assert_eq!(
-        pos.offset(Offset::new(-1, -2)),
-        Some(Position::new(2, 3))
-    );
+    assert_eq!(pos.offset(Offset::new(-1, -2)), Some(Position::new(2, 3)));
 }
 
 #[test]
 fn mixed_offset() {
     let pos = Position::new(3, 5);
 
-    assert_eq!(
-        pos.offset(Offset::new(-1, 2)),
-        Some(Position::new(2, 7))
-    );
+    assert_eq!(pos.offset(Offset::new(-1, 2)), Some(Position::new(2, 7)));
 }
 
 #[test]
 fn zero_offset_preserves_position() {
     let pos = Position::new(2, 5);
 
-    assert_eq!(
-        pos.offset(Offset::new(0, 0)),
-        Some(pos)
-    );
+    assert_eq!(pos.offset(Offset::new(0, 0)), Some(pos));
 }
 
 #[test]
 fn offset_can_reach_origin() {
     let pos = Position::new(2, 5);
 
-    assert_eq!(
-        pos.offset(Offset::new(-2, -5)),
-        Some(Position::new(0, 0))
-    );
+    assert_eq!(pos.offset(Offset::new(-2, -5)), Some(Position::new(0, 0)));
 }
 
 #[test]

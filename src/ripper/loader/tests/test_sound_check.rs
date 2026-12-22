@@ -47,7 +47,13 @@ fn the_limits_themselves_are_allowed() {
         assert!(check(&SoundRaw { frequency, ..raw() }).is_empty());
     }
     for duration_ms in [1, MAX_DURATION_MS] {
-        assert!(check(&SoundRaw { duration_ms, ..raw() }).is_empty());
+        assert!(
+            check(&SoundRaw {
+                duration_ms,
+                ..raw()
+            })
+            .is_empty()
+        );
     }
     for volume in [0.0, 1.0] {
         assert!(check(&SoundRaw { volume, ..raw() }).is_empty());
@@ -74,7 +80,10 @@ fn a_frequency_that_is_not_a_number_or_infinite_is_an_error() {
 #[test]
 fn a_duration_outside_the_range_is_an_error_that_names_the_field() {
     for duration_ms in [0, MAX_DURATION_MS + 1] {
-        let errors = check(&SoundRaw { duration_ms, ..raw() });
+        let errors = check(&SoundRaw {
+            duration_ms,
+            ..raw()
+        });
 
         assert_eq!(errors.len(), 1, "duration {duration_ms}");
         assert!(errors[0].message.contains("duration_ms"));
@@ -93,7 +102,10 @@ fn a_volume_outside_the_range_is_an_error_that_names_the_field() {
 
 #[test]
 fn an_error_shows_the_bad_value_and_names_the_file() {
-    let errors = check(&SoundRaw { volume: 7.0, ..raw() });
+    let errors = check(&SoundRaw {
+        volume: 7.0,
+        ..raw()
+    });
 
     assert!(errors[0].message.contains('7'));
     assert_eq!(errors[0].path, PathBuf::from("sound/beep.json"));
@@ -101,7 +113,10 @@ fn an_error_shows_the_bad_value_and_names_the_file() {
 
 #[test]
 fn an_unsupported_format_version_is_an_error() {
-    let errors = check(&SoundRaw { format_version: Some(99), ..raw() });
+    let errors = check(&SoundRaw {
+        format_version: Some(99),
+        ..raw()
+    });
 
     assert_eq!(errors.len(), 1);
     assert!(errors[0].message.contains("format_version 99"));

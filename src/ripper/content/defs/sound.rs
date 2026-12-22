@@ -10,7 +10,7 @@ use super::super::table::Named;
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 pub enum Wave {
-    Sine, 
+    Sine,
     Square,
     Triangle,
 }
@@ -30,7 +30,7 @@ pub struct SoundDef {
     /// Duration in milliseconds
     pub duration_ms: u32,
     /// Volume goes from 0.0 (silent) to 1.0 (full)
-    pub volume: f32
+    pub volume: f32,
 }
 
 //-----------------------------------------------------

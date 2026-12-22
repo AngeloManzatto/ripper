@@ -6,10 +6,7 @@ use std::collections::BTreeMap;
 
 use crate::ripper::core::namespace::{NamespaceId, NamespaceToken};
 
-use crate::ripper::core::runtime_id::{
-    RuntimeId,
-    IdAllocator,
-};
+use crate::ripper::core::runtime_id::{IdAllocator, RuntimeId};
 
 //-----------------------------------------------------
 // Store
@@ -88,20 +85,14 @@ impl<T> Store<T> {
     ///
     /// If the identity space is exhausted, returns the
     /// original object without modifying the store.
-    pub fn insert(
-        &mut self,
-        object: T,
-    ) -> Result<RuntimeId<T>, T> {
+    pub fn insert(&mut self, object: T) -> Result<RuntimeId<T>, T> {
         let Some(id) = self.allocator.allocate() else {
             return Err(object);
         };
 
         let previous = self.objects.insert(id, object);
 
-        assert!(
-            previous.is_none(),
-            "runtime identity collision"
-        );
+        assert!(previous.is_none(), "runtime identity collision");
 
         Ok(id)
     }
@@ -115,7 +106,6 @@ impl<T> Store<T> {
     pub fn remove(&mut self, id: RuntimeId<T>) -> Option<T> {
         self.objects.remove(&id)
     }
-
 }
 
 //-----------------------------------------------------
@@ -139,21 +129,13 @@ impl<T> Store<T> {
     }
 
     /// Iterates over objects in ascending identity order.
-    pub fn iter(
-        &self,
-    ) -> impl Iterator<Item = (RuntimeId<T>, &T)> + '_ {
-        self.objects
-            .iter()
-            .map(|(&id, object)| (id, object))
+    pub fn iter(&self) -> impl Iterator<Item = (RuntimeId<T>, &T)> + '_ {
+        self.objects.iter().map(|(&id, object)| (id, object))
     }
 
     /// Mutably iterates over objects in ascending identity order.
-    pub fn iter_mut(
-        &mut self,
-    ) -> impl Iterator<Item = (RuntimeId<T>, &mut T)> + '_ {
-        self.objects
-            .iter_mut()
-            .map(|(&id, object)| (id, object))
+    pub fn iter_mut(&mut self) -> impl Iterator<Item = (RuntimeId<T>, &mut T)> + '_ {
+        self.objects.iter_mut().map(|(&id, object)| (id, object))
     }
 }
 
@@ -181,10 +163,7 @@ mod tests {
 
         let result = store.insert(object);
 
-        assert_eq!(
-            result,
-            Err(String::from("Dragon"))
-        );
+        assert_eq!(result, Err(String::from("Dragon")));
 
         assert!(store.is_empty());
     }
@@ -192,16 +171,11 @@ mod tests {
     #[test]
     fn store_can_allocate_maximum_identity() {
         let mut store = Store::<String> {
-            allocator: IdAllocator::with_next(
-                namespace_token(),
-                Some(u64::MAX)
-            ),
+            allocator: IdAllocator::with_next(namespace_token(), Some(u64::MAX)),
             objects: BTreeMap::new(),
         };
 
-        let id = store
-            .insert(String::from("Dragon"))
-            .unwrap();
+        let id = store.insert(String::from("Dragon")).unwrap();
 
         assert_eq!(id.value(), u64::MAX);
         assert_eq!(store.len(), 1);
@@ -211,25 +185,15 @@ mod tests {
     #[test]
     fn failed_insertion_preserves_existing_objects() {
         let mut store = Store::<String> {
-            allocator: IdAllocator::with_next(
-                namespace_token(),
-                Some(u64::MAX)
-            ),
+            allocator: IdAllocator::with_next(namespace_token(), Some(u64::MAX)),
             objects: BTreeMap::new(),
         };
 
-        let id = store
-            .insert(String::from("Dragon"))
-            .unwrap();
+        let id = store.insert(String::from("Dragon")).unwrap();
 
-        let result = store.insert(
-            String::from("Goblin")
-        );
+        let result = store.insert(String::from("Goblin"));
 
-        assert_eq!(
-            result,
-            Err(String::from("Goblin"))
-        );
+        assert_eq!(result, Err(String::from("Goblin")));
 
         assert_eq!(store.len(), 1);
         assert_eq!(store.get(id).unwrap(), "Dragon");
@@ -243,10 +207,7 @@ mod tests {
         };
 
         for _ in 0..100 {
-            assert!(
-                store.insert(String::from("Goblin"))
-                    .is_err()
-            );
+            assert!(store.insert(String::from("Goblin")).is_err());
         }
 
         assert!(store.is_empty());
@@ -255,25 +216,17 @@ mod tests {
     #[test]
     fn removal_does_not_restore_exhausted_identity_space() {
         let mut store = Store::<String> {
-            allocator: IdAllocator::with_next(
-                namespace_token(),
-                Some(u64::MAX)
-            ),
+            allocator: IdAllocator::with_next(namespace_token(), Some(u64::MAX)),
             objects: BTreeMap::new(),
         };
 
-        let id = store
-            .insert(String::from("Dragon"))
-            .unwrap();
+        let id = store.insert(String::from("Dragon")).unwrap();
 
         let dragon = store.remove(id).unwrap();
 
         assert!(store.is_empty());
 
-        assert_eq!(
-            store.insert(dragon),
-            Err(String::from("Dragon"))
-        );
+        assert_eq!(store.insert(dragon), Err(String::from("Dragon")));
 
         assert!(store.is_empty());
         assert!(!store.contains(id));

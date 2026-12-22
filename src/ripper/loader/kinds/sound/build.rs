@@ -22,7 +22,6 @@ pub fn build_sound(
     path: &Path,
     errors: &mut Vec<FileError>,
 ) -> Option<SoundDef> {
-
     let raw: SoundRaw = match parse_json(text, path) {
         Ok(raw) => raw,
         Err(error) => {
@@ -44,14 +43,14 @@ pub fn build_sound(
     let wave = match raw.wave {
         WaveRaw::Sine => Wave::Sine,
         WaveRaw::Square => Wave::Square,
-        WaveRaw::Triangle => Wave::Triangle
+        WaveRaw::Triangle => Wave::Triangle,
     };
 
-    Some(SoundDef{ 
-        id, 
-        wave, 
-        frequency: raw.frequency, 
-        duration_ms: raw.duration_ms, 
-        volume: raw.volume
-    }) 
+    Some(SoundDef {
+        id,
+        wave,
+        frequency: raw.frequency,
+        duration_ms: raw.duration_ms,
+        volume: raw.volume,
+    })
 }

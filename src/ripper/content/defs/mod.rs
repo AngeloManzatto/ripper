@@ -13,5 +13,5 @@
 //-----------------------------------------------------
 
 pub mod entity;
-pub mod terrain;
 pub mod sound;
+pub mod terrain;

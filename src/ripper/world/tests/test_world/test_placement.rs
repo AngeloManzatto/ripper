@@ -2,10 +2,9 @@
 // Libraries
 //-----------------------------------------------------
 
-use std::sync::Arc;
-use crate::ripper::content::ids::EntityDefId;
 use crate::ripper::content::Registry;
 use crate::ripper::content::RegistryDefs;
+use crate::ripper::content::ids::EntityDefId;
 use crate::ripper::core::position::Position;
 use crate::ripper::test_support::base_registry;
 use crate::ripper::world::components::location::Location;
@@ -13,11 +12,9 @@ use crate::ripper::world::ids::LevelId;
 use crate::ripper::world::level::Level;
 use crate::ripper::world::world::PlacementError;
 use crate::ripper::world::world::World;
+use std::sync::Arc;
 
-use super::fixture::{
-    world_with_placement_test_level,
-    world_with_entity_definition,
-};
+use super::fixture::{world_with_entity_definition, world_with_placement_test_level};
 
 //-----------------------------------------------------
 // Placement level validation
@@ -29,16 +26,11 @@ fn existing_level_is_valid_for_placement() {
 
     let mut world = World::new(Arc::clone(&registry));
 
-    let level = Level::from_layout(
-        "#.",
-        registry,
-    ).unwrap();
+    let level = Level::from_layout("#.", registry).unwrap();
 
     let id = world.add_level(level).unwrap();
 
-    let validated = world
-        .validate_placement_level(id)
-        .unwrap();
+    let validated = world.validate_placement_level(id).unwrap();
 
     assert_eq!(validated.terrain().width(), 2);
 }
@@ -49,21 +41,14 @@ fn unknown_level_is_invalid_for_placement() {
 
     let mut world = World::new(Arc::clone(&registry));
 
-    let level = Level::from_layout(
-        "#.",
-        registry,
-    ).unwrap();
+    let level = Level::from_layout("#.", registry).unwrap();
 
     let id = world.add_level(level).unwrap();
 
-    let unknown = LevelId::new(
-        id.namespace(),
-        99,
-    );
+    let unknown = LevelId::new(id.namespace(), 99);
 
     assert_eq!(
-        world.validate_placement_level(unknown)
-            .unwrap_err(),
+        world.validate_placement_level(unknown).unwrap_err(),
         PlacementError::UnknownLevel(unknown),
     );
 
@@ -77,15 +62,9 @@ fn foreign_level_is_invalid_for_placement() {
     let mut a = World::new(Arc::clone(&registry));
     let mut b = World::new(Arc::clone(&registry));
 
-    let first = Level::from_layout(
-        "#.",
-        Arc::clone(&registry),
-    ).unwrap();
+    let first = Level::from_layout("#.", Arc::clone(&registry)).unwrap();
 
-    let second = Level::from_layout(
-        "...",
-        registry,
-    ).unwrap();
+    let second = Level::from_layout("...", registry).unwrap();
 
     let id_a = a.add_level(first).unwrap();
     let id_b = b.add_level(second).unwrap();
@@ -93,14 +72,12 @@ fn foreign_level_is_invalid_for_placement() {
     assert_eq!(id_a.value(), id_b.value());
 
     assert_eq!(
-        a.validate_placement_level(id_b)
-            .unwrap_err(),
+        a.validate_placement_level(id_b).unwrap_err(),
         PlacementError::UnknownLevel(id_b),
     );
 
     assert_eq!(
-        b.validate_placement_level(id_a)
-            .unwrap_err(),
+        b.validate_placement_level(id_a).unwrap_err(),
         PlacementError::UnknownLevel(id_a),
     );
 }
@@ -111,8 +88,7 @@ fn foreign_level_is_invalid_for_placement() {
 
 #[test]
 fn positions_inside_level_are_valid() {
-    let (world, level_id) =
-        world_with_placement_test_level();
+    let (world, level_id) = world_with_placement_test_level();
 
     let positions = [
         Position::new(0, 0),
@@ -130,73 +106,51 @@ fn positions_inside_level_are_valid() {
 
 #[test]
 fn position_beyond_level_height_is_invalid() {
-    let (world, level_id) =
-        world_with_placement_test_level();
+    let (world, level_id) = world_with_placement_test_level();
 
     let position = Position::new(2, 0);
     let location = Location::new(level_id, position);
 
     assert_eq!(
         world.validate_location(location),
-        Err(PlacementError::PositionOutOfBounds {
-            level_id,
-            position,
-        }),
+        Err(PlacementError::PositionOutOfBounds { level_id, position }),
     );
 }
 
 #[test]
 fn position_beyond_level_width_is_invalid() {
-    let (world, level_id) =
-        world_with_placement_test_level();
+    let (world, level_id) = world_with_placement_test_level();
 
     let position = Position::new(0, 3);
     let location = Location::new(level_id, position);
 
     assert_eq!(
         world.validate_location(location),
-        Err(PlacementError::PositionOutOfBounds {
-            level_id,
-            position,
-        }),
+        Err(PlacementError::PositionOutOfBounds { level_id, position }),
     );
 }
 
 #[test]
 fn extreme_coordinates_are_safely_rejected() {
-    let (world, level_id) =
-        world_with_placement_test_level();
+    let (world, level_id) = world_with_placement_test_level();
 
-    let position = Position::new(
-        usize::MAX,
-        usize::MAX,
-    );
+    let position = Position::new(usize::MAX, usize::MAX);
 
     let location = Location::new(level_id, position);
 
     assert_eq!(
         world.validate_location(location),
-        Err(PlacementError::PositionOutOfBounds {
-            level_id,
-            position,
-        }),
+        Err(PlacementError::PositionOutOfBounds { level_id, position }),
     );
 }
 
 #[test]
 fn location_with_unknown_level_is_invalid() {
-    let (world, level_id) =
-        world_with_placement_test_level();
+    let (world, level_id) = world_with_placement_test_level();
 
-    let unknown = LevelId::new(
-        level_id.namespace(),
-        99,
-    );
+    let unknown = LevelId::new(level_id.namespace(), 99);
 
-    let location = Location::new(
-        unknown,
-        Position::new(0, 0),
-    );
+    let location = Location::new(unknown, Position::new(0, 0));
 
     assert_eq!(
         world.validate_location(location),

@@ -2,14 +2,14 @@
 // Libraries
 //-----------------------------------------------------
 
-use std::path::{Path};
+use std::path::Path;
 
 use crate::ripper::content::defs::entity::EntityDef;
 use crate::ripper::content::sprite::SpriteCell;
 use crate::ripper::content::table::Named;
 
-use crate::ripper::core::error::FileError;
 use crate::ripper::core::color::Color;
+use crate::ripper::core::error::FileError;
 use crate::ripper::core::position::Position;
 
 use super::super::kinds::entity::build::build_entity;
@@ -75,10 +75,22 @@ fn the_player_is_built() {
     assert_eq!(def.sprite().width(), 2);
     assert_eq!(def.sprite().height(), 2);
 
-    assert_eq!(def.sprite().get(Position::new(0, 0)), Some(&block("#f0c8a0")));
-    assert_eq!(def.sprite().get(Position::new(0, 1)), Some(&block("#f0c8a0")));
-    assert_eq!(def.sprite().get(Position::new(1, 0)), Some(&block("#3a6fd8")));
-    assert_eq!(def.sprite().get(Position::new(1, 1)), Some(&block("#2a4a99")));
+    assert_eq!(
+        def.sprite().get(Position::new(0, 0)),
+        Some(&block("#f0c8a0"))
+    );
+    assert_eq!(
+        def.sprite().get(Position::new(0, 1)),
+        Some(&block("#f0c8a0"))
+    );
+    assert_eq!(
+        def.sprite().get(Position::new(1, 0)),
+        Some(&block("#3a6fd8"))
+    );
+    assert_eq!(
+        def.sprite().get(Position::new(1, 1)),
+        Some(&block("#2a4a99"))
+    );
 
     assert_eq!(def.collision().get(Position::new(0, 0)), Some(&false));
     assert_eq!(def.collision().get(Position::new(0, 1)), Some(&false));
@@ -102,8 +114,14 @@ fn the_first_index_is_the_row_and_the_second_the_column() {
 
     let def = build(text);
 
-    assert_eq!(def.sprite().get(Position::new(0, 1)), Some(&block("#020202")));
-    assert_eq!(def.sprite().get(Position::new(1, 0)), Some(&block("#030303")));
+    assert_eq!(
+        def.sprite().get(Position::new(0, 1)),
+        Some(&block("#020202"))
+    );
+    assert_eq!(
+        def.sprite().get(Position::new(1, 0)),
+        Some(&block("#030303"))
+    );
 }
 
 #[test]
@@ -112,8 +130,14 @@ fn a_dot_is_an_empty_cell() {
 
     let def = build(text);
 
-    assert_eq!(def.sprite().get(Position::new(0, 0)), Some(&SpriteCell::default()));
-    assert_eq!(def.sprite().get(Position::new(0, 1)), Some(&block("#ffffff")));
+    assert_eq!(
+        def.sprite().get(Position::new(0, 0)),
+        Some(&SpriteCell::default())
+    );
+    assert_eq!(
+        def.sprite().get(Position::new(0, 1)),
+        Some(&block("#ffffff"))
+    );
 }
 
 #[test]
@@ -138,7 +162,10 @@ fn a_glyph_with_an_accent_is_kept_whole() {
 
     let def = build(text);
 
-    assert_eq!(def.sprite().get(Position::new(0, 0)).unwrap().glyph, Some('é'));
+    assert_eq!(
+        def.sprite().get(Position::new(0, 0)).unwrap().glyph,
+        Some('é')
+    );
 }
 
 #[test]
@@ -211,12 +238,10 @@ fn valid_entity_builds_with_preexisting_errors() {
         }
     }"##;
 
-    let mut errors = vec![
-        FileError::new(
-            Path::new("previous.json").to_path_buf(),
-            format!("previous definition error"),
-        ),
-    ];
+    let mut errors = vec![FileError::new(
+        Path::new("previous.json").to_path_buf(),
+        format!("previous definition error"),
+    )];
 
     let previous_errors = errors.clone();
 
@@ -245,7 +270,7 @@ fn invalid_entity_preserves_and_appends_errors() {
 
     let previous_error = FileError::new(
         Path::new("previous.json").to_path_buf(),
-        format!("previous definition error")
+        format!("previous definition error"),
     );
 
     let mut errors = vec![previous_error.clone()];
@@ -266,10 +291,7 @@ fn invalid_entity_preserves_and_appends_errors() {
         "row 1, column 2: `b` is not in the palette"
     );
 
-    assert_eq!(
-        errors[1].path,
-        Path::new("test.json")
-    );
+    assert_eq!(errors[1].path, Path::new("test.json"));
 }
 
 //-----------------------------------------------------
@@ -295,25 +317,19 @@ fn solid_palette_entry_produces_an_opaque_cell() {
         String::from("base:test"),
         Path::new("test.json"),
         &mut errors,
-    ).unwrap();
+    )
+    .unwrap();
 
     assert!(errors.is_empty());
 
-    let solid = def.sprite()
-        .get(Position::new(0, 0))
-        .unwrap();
+    let solid = def.sprite().get(Position::new(0, 0)).unwrap();
 
-    let transparent = def.sprite()
-        .get(Position::new(0, 1))
-        .unwrap();
+    let transparent = def.sprite().get(Position::new(0, 1)).unwrap();
 
     // Solid cell explicitly erases the underlying glyph.
     assert_eq!(solid.glyph, Some(' '));
     assert_eq!(solid.fg_color, None);
-    assert_eq!(
-        solid.bg_color,
-        Some(Color::new(50, 120, 200))
-    );
+    assert_eq!(solid.bg_color, Some(Color::new(50, 120, 200)));
 
     // Transparent cell inherits every visual channel.
     assert_eq!(transparent.glyph, None);

@@ -5,8 +5,8 @@
 use crate::ripper::core::namespace::NamespaceAuthority;
 use crate::ripper::core::position::Position;
 
-use crate::ripper::world::ids::LevelId;
 use crate::ripper::world::components::location::Location;
+use crate::ripper::world::ids::LevelId;
 
 //-----------------------------------------------------
 // Test helpers

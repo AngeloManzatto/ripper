@@ -2,8 +2,8 @@
 // Libraries
 //-----------------------------------------------------
 
-use crate::ripper::render::frame::Frame;
 use crate::ripper::core::position::Position;
+use crate::ripper::render::frame::Frame;
 
 //-----------------------------------------------------
 // Frame to RGB
@@ -15,7 +15,9 @@ pub fn frame_to_background_rgb(frame: &Frame) -> Vec<u8> {
     for row in 0..frame.height() {
         for col in 0..frame.width() {
             // 1. get the cell at (row, col)
-            let cell = frame.get(Position::new(row, col)).expect("cell in range must exist");
+            let cell = frame
+                .get(Position::new(row, col))
+                .expect("cell in range must exist");
 
             // 2. push the red, green and blue of its background colour
             let bg_color = cell.bg_color;

@@ -8,8 +8,8 @@ use std::hash::{Hash, Hasher};
 use std::marker::PhantomData;
 
 use super::defs::entity::EntityDef;
-use super::defs::terrain::TerrainDef;
 use super::defs::sound::SoundDef;
+use super::defs::terrain::TerrainDef;
 
 //-----------------------------------------------------
 // Constants

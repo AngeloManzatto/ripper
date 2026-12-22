@@ -7,9 +7,9 @@ use crate::ripper::core::error::FileError;
 use crate::ripper::core::file::read_text;
 use crate::ripper::packs::pack::{Kind, Pack};
 
-use super::kinds::terrain::build::build_terrain;
 use super::kinds::entity::build::build_entity;
 use super::kinds::sound::build::build_sound;
+use super::kinds::terrain::build::build_terrain;
 
 //-----------------------------------------------------
 // Build all

@@ -2,18 +2,10 @@
 // Libraries
 //-----------------------------------------------------
 
-use crate::ripper::core::namespace::{
-    NamespaceAuthority,
-    NamespaceToken,
-    NamespaceId,
-};
+use crate::ripper::core::namespace::{NamespaceAuthority, NamespaceId, NamespaceToken};
 
+use crate::ripper::world::ids::{EntityId, EntityIdAllocator, LevelId};
 use std::collections::HashSet;
-use crate::ripper::world::ids::{
-    EntityId,
-    LevelId,
-    EntityIdAllocator,
-};
 
 //-----------------------------------------------------
 // Test helpers
@@ -124,10 +116,7 @@ fn allocator_starts_at_zero() {
     let mut allocator = EntityIdAllocator::new(namespace_token());
     let namespace = allocator.namespace();
 
-    assert_eq!(
-        allocator.allocate(),
-        Some(EntityId::new(namespace, 0))
-    );
+    assert_eq!(allocator.allocate(), Some(EntityId::new(namespace, 0)));
 }
 
 #[test]

@@ -23,10 +23,8 @@ use super::raw::{EMPTY_CELL, EntityRaw, PaletteEntryRaw, SOLID_CELL};
 // Construction failures indicate internal invariant violations.
 fn sprite_cell(entry: &PaletteEntryRaw) -> SpriteCell {
     match entry {
-
         PaletteEntryRaw::Solid(color) => {
-            let bg_color = Color::from_hex(color)
-                .expect("validated solid palette color");
+            let bg_color = Color::from_hex(color).expect("validated solid palette color");
 
             SpriteCell {
                 glyph: Some(' '),
@@ -34,18 +32,17 @@ fn sprite_cell(entry: &PaletteEntryRaw) -> SpriteCell {
                 bg_color: Some(bg_color),
             }
         }
-       
+
         PaletteEntryRaw::Cell(cell) => {
-            let fg_color = Color::from_hex(&cell.fg_color)
-                .expect("validated palette foreground color");
+            let fg_color =
+                Color::from_hex(&cell.fg_color).expect("validated palette foreground color");
 
-            let bg_color = cell.bg_color.as_ref().map(|text| {
-                Color::from_hex(text)
-                    .expect("validated palette background color")
-            });
+            let bg_color = cell
+                .bg_color
+                .as_ref()
+                .map(|text| Color::from_hex(text).expect("validated palette background color"));
 
-            let glyph = cell.glyph.chars().next()
-                .expect("validated palette glyph");
+            let glyph = cell.glyph.chars().next().expect("validated palette glyph");
 
             SpriteCell {
                 glyph: Some(glyph),
@@ -60,16 +57,8 @@ fn sprite_cell(entry: &PaletteEntryRaw) -> SpriteCell {
 // Build sprite
 //-----------------------------------------------------
 
-fn build_sprite(
-    raw: &EntityRaw,
-    width: usize,
-    height: usize,
-) -> Grid<SpriteCell> {
-    let mut sprite = Grid::new(
-        width,
-        height,
-        SpriteCell::default(),
-    );
+fn build_sprite(raw: &EntityRaw, width: usize, height: usize) -> Grid<SpriteCell> {
+    let mut sprite = Grid::new(width, height, SpriteCell::default());
 
     for (row_index, row) in raw.render.rows.iter().enumerate() {
         for (column_index, letter) in row.chars().enumerate() {
@@ -77,7 +66,9 @@ fn build_sprite(
                 continue;
             }
 
-            let entry = raw.render.palette
+            let entry = raw
+                .render
+                .palette
                 .get(&letter.to_string())
                 .expect("validated sprite palette entry");
 
@@ -85,8 +76,7 @@ fn build_sprite(
 
             let pos = Position::new(row_index, column_index);
 
-            let slot = sprite.get_mut(pos)
-                .expect("validated sprite position");
+            let slot = sprite.get_mut(pos).expect("validated sprite position");
 
             *slot = cell;
         }
@@ -100,23 +90,17 @@ fn build_sprite(
 //-----------------------------------------------------
 
 // A missing collision means nothing is solid.
-fn build_collision(
-    raw: &EntityRaw,
-    width: usize,
-    height: usize,
-) -> Grid<bool> {
+fn build_collision(raw: &EntityRaw, width: usize, height: usize) -> Grid<bool> {
     let mut collision = Grid::new(width, height, false);
 
     if let Some(lines) = &raw.collision {
         for (row_index, line) in lines.iter().enumerate() {
             for (column_index, letter) in line.chars().enumerate() {
                 if letter == SOLID_CELL {
-                    let pos = Position::new(
-                        row_index,
-                        column_index,
-                    );
+                    let pos = Position::new(row_index, column_index);
 
-                    let slot = collision.get_mut(pos)
+                    let slot = collision
+                        .get_mut(pos)
                         .expect("validated collision position");
 
                     *slot = true;
@@ -163,10 +147,5 @@ pub fn build_entity(
     let sprite = build_sprite(&raw, width, height);
     let collision = build_collision(&raw, width, height);
 
-    Some(EntityDef::new(
-        id,
-        raw.render.layer,
-        sprite,
-        collision,
-    ))
+    Some(EntityDef::new(id, raw.render.layer, sprite, collision))
 }

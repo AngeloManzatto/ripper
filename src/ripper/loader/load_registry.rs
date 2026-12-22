@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use crate::ripper::content::{Registry};
+use crate::ripper::content::Registry;
 use crate::ripper::core::error::FileError;
 use crate::ripper::packs;
 
@@ -29,7 +29,7 @@ pub fn load_registry(root: &Path) -> Result<Registry, Vec<FileError>> {
     }
 
     // 3. Rules that need every built definition at once
-    validate_defs(&built,root,&mut errors);
+    validate_defs(&built, root, &mut errors);
 
     if !errors.is_empty() {
         return Err(errors);

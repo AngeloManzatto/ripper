@@ -41,18 +41,14 @@ pub fn build_terrain(
     }
 
     // Construct validated colors.
-    let fg_color = Color::from_hex(&raw.fg_color)
-        .expect("validated terrain foreground color");
+    let fg_color = Color::from_hex(&raw.fg_color).expect("validated terrain foreground color");
 
-    let bg_color = Color::from_hex(&raw.bg_color)
-        .expect("validated terrain background color");
+    let bg_color = Color::from_hex(&raw.bg_color).expect("validated terrain background color");
 
     // Construct validated glyph.
-    let glyph = raw.glyph.map(|text| {
-        text.chars()
-            .next()
-            .expect("validated terrain glyph")
-    });
+    let glyph = raw
+        .glyph
+        .map(|text| text.chars().next().expect("validated terrain glyph"));
 
     Some(TerrainDef {
         id,

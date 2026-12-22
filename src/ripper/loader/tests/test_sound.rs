@@ -58,9 +58,7 @@ fn every_wave_name_is_accepted() {
         ("square", WaveRaw::Square),
         ("triangle", WaveRaw::Triangle),
     ] {
-        let text = format!(
-            r#"{{"wave":"{name}","frequency":1.0,"duration_ms":1,"volume":1.0}}"#
-        );
+        let text = format!(r#"{{"wave":"{name}","frequency":1.0,"duration_ms":1,"volume":1.0}}"#);
 
         assert_eq!(parse(&text).unwrap().wave, wave);
     }
@@ -98,9 +96,13 @@ fn each_missing_field_is_an_error_that_names_it() {
 
 #[test]
 fn an_unknown_wave_is_an_error_that_names_it() {
-    let error = parse(r#"{"wave":"saw","frequency":1.0,"duration_ms":1,"volume":1.0}"#).unwrap_err();
+    let error =
+        parse(r#"{"wave":"saw","frequency":1.0,"duration_ms":1,"volume":1.0}"#).unwrap_err();
 
-    assert!(error.to_string().contains("unknown variant"), "got: {error}");
+    assert!(
+        error.to_string().contains("unknown variant"),
+        "got: {error}"
+    );
     assert!(error.to_string().contains("saw"), "got: {error}");
 }
 
@@ -111,10 +113,9 @@ fn a_wave_name_with_a_capital_is_refused() {
 
 #[test]
 fn an_unknown_field_is_an_error_that_names_it() {
-    let error = parse(
-        r#"{"wave":"sine","frequency":1.0,"duration_ms":1,"volume":1.0,"echo":true}"#,
-    )
-    .unwrap_err();
+    let error =
+        parse(r#"{"wave":"sine","frequency":1.0,"duration_ms":1,"volume":1.0,"echo":true}"#)
+            .unwrap_err();
 
     assert!(error.to_string().contains("unknown field"), "got: {error}");
     assert!(error.to_string().contains("echo"), "got: {error}");

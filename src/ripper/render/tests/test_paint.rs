@@ -10,8 +10,8 @@ use super::super::paint::paint_terrain;
 use crate::ripper::content::ids::TerrainDefId;
 use crate::ripper::content::{Registry, RegistryDefs};
 use crate::ripper::core::color::Color;
-use crate::ripper::core::position::Position;
 use crate::ripper::core::grid::Grid;
+use crate::ripper::core::position::Position;
 use crate::ripper::test_support::{EMPTY_ID, WALL_ID, base_registry, empty, void, wall};
 
 use crate::ripper::content::sprite::SpriteCell;
@@ -85,7 +85,8 @@ fn drawing_replaces_what_was_in_the_frame() {
     let registry = base_registry();
     let grid = Grid::new(1, 1, EMPTY_ID);
     let mut frame = blank_frame(1, 1);
-    *frame.get_mut(Position::new(0, 0)).unwrap() = Cell::new('X', Color::new(1, 2, 3), Color::new(4, 5, 6));
+    *frame.get_mut(Position::new(0, 0)).unwrap() =
+        Cell::new('X', Color::new(1, 2, 3), Color::new(4, 5, 6));
 
     paint_terrain(&mut frame, &grid, &registry);
 

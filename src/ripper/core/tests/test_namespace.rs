@@ -6,11 +6,7 @@ use std::collections::{BTreeSet, HashSet};
 
 use uuid::Uuid;
 
-use crate::ripper::core::namespace::{
-    AuthorityId,
-    NamespaceId,
-    NamespaceAuthority,
-};
+use crate::ripper::core::namespace::{AuthorityId, NamespaceAuthority, NamespaceId};
 
 //-----------------------------------------------------
 // AuthorityId
@@ -27,35 +23,25 @@ fn authority_id_preserves_uuid() {
 
 #[test]
 fn authority_id_equality() {
-    let a = AuthorityId::from_uuid(
-        Uuid::from_u128(42)
-    );
+    let a = AuthorityId::from_uuid(Uuid::from_u128(42));
 
-    let b = AuthorityId::from_uuid(
-        Uuid::from_u128(42)
-    );
+    let b = AuthorityId::from_uuid(Uuid::from_u128(42));
 
     assert_eq!(a, b);
 }
 
 #[test]
 fn authority_id_inequality() {
-    let a = AuthorityId::from_uuid(
-        Uuid::from_u128(42)
-    );
+    let a = AuthorityId::from_uuid(Uuid::from_u128(42));
 
-    let b = AuthorityId::from_uuid(
-        Uuid::from_u128(43)
-    );
+    let b = AuthorityId::from_uuid(Uuid::from_u128(43));
 
     assert_ne!(a, b);
 }
 
 #[test]
 fn authority_id_is_copyable() {
-    let a = AuthorityId::from_uuid(
-        Uuid::from_u128(42)
-    );
+    let a = AuthorityId::from_uuid(Uuid::from_u128(42));
 
     let b = a;
 
@@ -64,13 +50,9 @@ fn authority_id_is_copyable() {
 
 #[test]
 fn authority_id_supports_hashing() {
-    let a = AuthorityId::from_uuid(
-        Uuid::from_u128(42)
-    );
+    let a = AuthorityId::from_uuid(Uuid::from_u128(42));
 
-    let b = AuthorityId::from_uuid(
-        Uuid::from_u128(43)
-    );
+    let b = AuthorityId::from_uuid(Uuid::from_u128(43));
 
     let mut ids = HashSet::new();
 
@@ -83,17 +65,11 @@ fn authority_id_supports_hashing() {
 
 #[test]
 fn authority_id_supports_ordering() {
-    let a = AuthorityId::from_uuid(
-        Uuid::from_u128(1)
-    );
+    let a = AuthorityId::from_uuid(Uuid::from_u128(1));
 
-    let b = AuthorityId::from_uuid(
-        Uuid::from_u128(2)
-    );
+    let b = AuthorityId::from_uuid(Uuid::from_u128(2));
 
-    let c = AuthorityId::from_uuid(
-        Uuid::from_u128(3)
-    );
+    let c = AuthorityId::from_uuid(Uuid::from_u128(3));
 
     let ids = BTreeSet::from([c, a, b]);
 
@@ -139,19 +115,14 @@ fn generated_authority_ids_have_no_observed_collisions() {
 fn authority_id_supports_uuid_round_trip() {
     let original = AuthorityId::generate();
 
-    let restored = AuthorityId::from_uuid(
-        original.value()
-    );
+    let restored = AuthorityId::from_uuid(original.value());
 
     assert_eq!(original, restored);
 }
 
 #[test]
 fn authority_id_occupies_sixteen_bytes() {
-    assert_eq!(
-        std::mem::size_of::<AuthorityId>(),
-        16
-    );
+    assert_eq!(std::mem::size_of::<AuthorityId>(), 16);
 }
 
 //-----------------------------------------------------
@@ -196,11 +167,9 @@ fn namespace_ids_with_different_values_are_distinct() {
 
 #[test]
 fn namespace_ids_with_different_authorities_are_distinct() {
-    let authority_a =
-        AuthorityId::from_uuid(Uuid::from_u128(1));
+    let authority_a = AuthorityId::from_uuid(Uuid::from_u128(1));
 
-    let authority_b =
-        AuthorityId::from_uuid(Uuid::from_u128(2));
+    let authority_b = AuthorityId::from_uuid(Uuid::from_u128(2));
 
     let a = NamespaceId::new(authority_a, 0);
     let b = NamespaceId::new(authority_b, 0);
@@ -220,11 +189,9 @@ fn namespace_id_is_copyable() {
 
 #[test]
 fn namespace_id_supports_hashing() {
-    let authority_a =
-        AuthorityId::from_uuid(Uuid::from_u128(1));
+    let authority_a = AuthorityId::from_uuid(Uuid::from_u128(1));
 
-    let authority_b =
-        AuthorityId::from_uuid(Uuid::from_u128(2));
+    let authority_b = AuthorityId::from_uuid(Uuid::from_u128(2));
 
     let a = NamespaceId::new(authority_a, 0);
     let b = NamespaceId::new(authority_a, 1);
@@ -257,11 +224,9 @@ fn namespace_id_orders_local_values() {
 
 #[test]
 fn namespace_id_orders_authorities_first() {
-    let authority_a =
-        AuthorityId::from_uuid(Uuid::from_u128(1));
+    let authority_a = AuthorityId::from_uuid(Uuid::from_u128(1));
 
-    let authority_b =
-        AuthorityId::from_uuid(Uuid::from_u128(2));
+    let authority_b = AuthorityId::from_uuid(Uuid::from_u128(2));
 
     let a = NamespaceId::new(authority_a, 0);
     let b = NamespaceId::new(authority_a, 1);
@@ -296,10 +261,7 @@ fn namespace_id_supports_round_trip() {
     let authority = AuthorityId::generate();
     let original = NamespaceId::new(authority, 42);
 
-    let restored = NamespaceId::new(
-        original.authority(),
-        original.value(),
-    );
+    let restored = NamespaceId::new(original.authority(), original.value());
 
     assert_eq!(original, restored);
 }
@@ -312,10 +274,7 @@ fn namespace_id_supports_round_trip() {
 fn namespace_authority_has_valid_identity() {
     let authority = NamespaceAuthority::new();
 
-    assert_eq!(
-        authority.id().value().get_version_num(),
-        4
-    );
+    assert_eq!(authority.id().value().get_version_num(), 4);
 }
 
 #[test]
@@ -350,10 +309,7 @@ fn allocated_namespace_preserves_authority() {
     let mut authority = NamespaceAuthority::new();
     let token = authority.allocate().unwrap();
 
-    assert_eq!(
-        token.id().authority(),
-        authority.id()
-    );
+    assert_eq!(token.id().authority(), authority.id());
 }
 
 #[test]

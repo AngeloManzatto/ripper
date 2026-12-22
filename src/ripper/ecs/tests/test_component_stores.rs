@@ -32,24 +32,21 @@ fn test_id() -> RuntimeId<TestEntity> {
 
 #[test]
 fn new_component_stores_is_empty() {
-    let stores =
-        ComponentStores::<TestEntity>::new();
+    let stores = ComponentStores::<TestEntity>::new();
 
     assert!(stores.is_empty());
 }
 
 #[test]
 fn new_component_stores_has_zero_registered_types() {
-    let stores =
-        ComponentStores::<TestEntity>::new();
+    let stores = ComponentStores::<TestEntity>::new();
 
     assert_eq!(stores.len(), 0);
 }
 
 #[test]
 fn default_component_stores_is_empty() {
-    let stores =
-        ComponentStores::<TestEntity>::default();
+    let stores = ComponentStores::<TestEntity>::default();
 
     assert!(stores.is_empty());
     assert_eq!(stores.len(), 0);
@@ -61,8 +58,7 @@ fn default_component_stores_is_empty() {
 
 #[test]
 fn component_type_can_be_registered() {
-    let mut stores =
-        ComponentStores::<TestEntity>::new();
+    let mut stores = ComponentStores::<TestEntity>::new();
 
     assert!(stores.register::<TestHealth>());
 
@@ -73,16 +69,14 @@ fn component_type_can_be_registered() {
 
 #[test]
 fn unregistered_component_type_is_not_present() {
-    let stores =
-        ComponentStores::<TestEntity>::new();
+    let stores = ComponentStores::<TestEntity>::new();
 
     assert!(!stores.is_registered::<TestHealth>());
 }
 
 #[test]
 fn different_component_types_can_be_registered() {
-    let mut stores =
-        ComponentStores::<TestEntity>::new();
+    let mut stores = ComponentStores::<TestEntity>::new();
 
     assert!(stores.register::<TestHealth>());
     assert!(stores.register::<TestVision>());
@@ -95,8 +89,7 @@ fn different_component_types_can_be_registered() {
 
 #[test]
 fn duplicate_component_registration_is_rejected() {
-    let mut stores =
-        ComponentStores::<TestEntity>::new();
+    let mut stores = ComponentStores::<TestEntity>::new();
 
     assert!(stores.register::<TestHealth>());
     assert!(!stores.register::<TestHealth>());
@@ -111,34 +104,27 @@ fn duplicate_component_registration_is_rejected() {
 
 #[test]
 fn registered_component_store_can_be_accessed() {
-    let mut stores =
-        ComponentStores::<TestEntity>::new();
+    let mut stores = ComponentStores::<TestEntity>::new();
 
     assert!(stores.register::<TestHealth>());
 
-    let store = stores
-        .get_store::<TestHealth>()
-        .unwrap();
+    let store = stores.get_store::<TestHealth>().unwrap();
 
     assert!(store.is_empty());
 }
 
 #[test]
 fn unregistered_component_store_returns_none() {
-    let mut stores =
-        ComponentStores::<TestEntity>::new();
+    let mut stores = ComponentStores::<TestEntity>::new();
 
     assert!(stores.get_store::<TestHealth>().is_none());
 
-    assert!(
-        stores.get_store_mut::<TestHealth>().is_none()
-    );
+    assert!(stores.get_store_mut::<TestHealth>().is_none());
 }
 
 #[test]
 fn registered_component_store_can_be_modified() {
-    let mut stores =
-        ComponentStores::<TestEntity>::new();
+    let mut stores = ComponentStores::<TestEntity>::new();
 
     let id = test_id();
 
@@ -155,8 +141,7 @@ fn registered_component_store_can_be_modified() {
 
 #[test]
 fn different_component_stores_remain_independent() {
-    let mut stores =
-        ComponentStores::<TestEntity>::new();
+    let mut stores = ComponentStores::<TestEntity>::new();
 
     let id = test_id();
 
@@ -169,25 +154,19 @@ fn different_component_stores_remain_independent() {
 
     let strings = stores.get_store_mut::<String>().unwrap();
 
-    assert!(
-        strings.attach(id, String::from("Vision")).is_ok()
-    );
+    assert!(strings.attach(id, String::from("Vision")).is_ok());
 
     let numbers = stores.get_store::<u32>().unwrap();
     let strings = stores.get_store::<String>().unwrap();
 
     assert_eq!(numbers.get(id), Some(&100));
 
-    assert_eq!(
-        strings.get(id).map(String::as_str),
-        Some("Vision"),
-    );
+    assert_eq!(strings.get(id).map(String::as_str), Some("Vision"),);
 }
 
 #[test]
 fn duplicate_registration_preserves_existing_components() {
-    let mut stores =
-        ComponentStores::<TestEntity>::new();
+    let mut stores = ComponentStores::<TestEntity>::new();
 
     let id = test_id();
 
@@ -212,16 +191,14 @@ fn duplicate_registration_preserves_existing_components() {
 
 #[test]
 fn removing_from_empty_stores_returns_zero() {
-    let mut stores =
-        ComponentStores::<TestEntity>::new();
+    let mut stores = ComponentStores::<TestEntity>::new();
 
     assert_eq!(stores.remove_all(test_id()), 0);
 }
 
 #[test]
 fn remove_all_removes_different_component_types() {
-    let mut stores =
-        ComponentStores::<TestEntity>::new();
+    let mut stores = ComponentStores::<TestEntity>::new();
 
     let id = test_id();
 
@@ -229,14 +206,16 @@ fn remove_all_removes_different_component_types() {
     stores.register::<String>();
 
     assert!(
-        stores.get_store_mut::<u32>()
+        stores
+            .get_store_mut::<u32>()
             .unwrap()
             .attach(id, 100)
             .is_ok()
     );
 
     assert!(
-        stores.get_store_mut::<String>()
+        stores
+            .get_store_mut::<String>()
             .unwrap()
             .attach(id, String::from("Vision"))
             .is_ok()
@@ -244,23 +223,14 @@ fn remove_all_removes_different_component_types() {
 
     assert_eq!(stores.remove_all(id), 2);
 
-    assert!(
-        stores.get_store::<u32>()
-            .unwrap()
-            .is_empty()
-    );
+    assert!(stores.get_store::<u32>().unwrap().is_empty());
 
-    assert!(
-        stores.get_store::<String>()
-            .unwrap()
-            .is_empty()
-    );
+    assert!(stores.get_store::<String>().unwrap().is_empty());
 }
 
 #[test]
 fn remove_all_preserves_other_entities_components() {
-    let mut stores =
-        ComponentStores::<TestEntity>::new();
+    let mut stores = ComponentStores::<TestEntity>::new();
 
     let a = test_id();
     let b = RuntimeId::new(a.namespace(), 1);
@@ -283,8 +253,7 @@ fn remove_all_preserves_other_entities_components() {
 
 #[test]
 fn remove_all_preserves_registered_component_types() {
-    let mut stores =
-        ComponentStores::<TestEntity>::new();
+    let mut stores = ComponentStores::<TestEntity>::new();
 
     let id = test_id();
 
@@ -292,7 +261,8 @@ fn remove_all_preserves_registered_component_types() {
     stores.register::<String>();
 
     assert!(
-        stores.get_store_mut::<u32>()
+        stores
+            .get_store_mut::<u32>()
             .unwrap()
             .attach(id, 100)
             .is_ok()
@@ -306,7 +276,8 @@ fn remove_all_preserves_registered_component_types() {
     assert_eq!(stores.len(), 2);
 
     assert!(
-        stores.get_store_mut::<u32>()
+        stores
+            .get_store_mut::<u32>()
             .unwrap()
             .attach(id, 200)
             .is_ok()
@@ -315,8 +286,7 @@ fn remove_all_preserves_registered_component_types() {
 
 #[test]
 fn foreign_identity_cannot_remove_components() {
-    let mut stores =
-        ComponentStores::<TestEntity>::new();
+    let mut stores = ComponentStores::<TestEntity>::new();
 
     let id = test_id();
     let foreign = test_id();
@@ -327,7 +297,8 @@ fn foreign_identity_cannot_remove_components() {
     assert_ne!(id, foreign);
 
     assert!(
-        stores.get_store_mut::<u32>()
+        stores
+            .get_store_mut::<u32>()
             .unwrap()
             .attach(id, 100)
             .is_ok()
@@ -335,10 +306,5 @@ fn foreign_identity_cannot_remove_components() {
 
     assert_eq!(stores.remove_all(foreign), 0);
 
-    assert_eq!(
-        stores.get_store::<u32>()
-            .unwrap()
-            .get(id),
-        Some(&100),
-    );
+    assert_eq!(stores.get_store::<u32>().unwrap().get(id), Some(&100),);
 }

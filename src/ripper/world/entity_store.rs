@@ -19,7 +19,7 @@ use crate::ripper::world::entity::Entity;
 /// use ripper::ripper::world::entity::Entity;
 /// use ripper::ripper::world::ids::EntityId;
 /// use ripper::ripper::world::entity_store::EntityStore;
-/// 
+///
 /// let mut authority = NamespaceAuthority::new();
 /// let token = authority.allocate().unwrap();
 /// let mut store = EntityStore::new(token);

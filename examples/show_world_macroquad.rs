@@ -65,9 +65,7 @@ fn draw_frame(frame: &Frame) {
         for col in 0..frame.width() {
             let position = Position::new(row, col);
 
-            let cell = frame
-                .get(position)
-                .expect("cell inside frame must exist");
+            let cell = frame.get(position).expect("cell inside frame must exist");
 
             let x = col as f32 * CELL;
             let y = row as f32 * CELL;
@@ -77,35 +75,20 @@ fn draw_frame(frame: &Frame) {
                 y,
                 CELL,
                 CELL,
-                Color::from_rgba(
-                    cell.bg_color.r,
-                    cell.bg_color.g,
-                    cell.bg_color.b,
-                    255,
-                ),
+                Color::from_rgba(cell.bg_color.r, cell.bg_color.g, cell.bg_color.b, 255),
             );
 
             if cell.glyph != ' ' {
                 let text = cell.glyph.to_string();
 
-                let size = measure_text(
-                    &text,
-                    None,
-                    FONT_SIZE,
-                    1.0,
-                );
+                let size = measure_text(&text, None, FONT_SIZE, 1.0);
 
                 draw_text(
                     &text,
                     x + (CELL - size.width) / 2.0,
                     y + (CELL - size.height) / 2.0 + size.offset_y,
                     FONT_SIZE as f32,
-                    Color::from_rgba(
-                        cell.fg_color.r,
-                        cell.fg_color.g,
-                        cell.fg_color.b,
-                        255,
-                    ),
+                    Color::from_rgba(cell.fg_color.r, cell.fg_color.g, cell.fg_color.b, 255),
                 );
             }
         }
@@ -131,53 +114,34 @@ async fn main() {
         }
     };
 
-    let level = Level::from_layout(
-        LAYOUT,
-        Arc::clone(&registry),
-    ).expect("demo level must have a valid layout");
+    let level = Level::from_layout(LAYOUT, Arc::clone(&registry))
+        .expect("demo level must have a valid layout");
 
     let mut world = World::new(registry);
 
-    let level_id = world
-        .add_level(level)
-        .expect("demo level must be accepted");
+    let level_id = world.add_level(level).expect("demo level must be accepted");
 
     for (name, row, col) in SPAWNS {
-        let def_id = world.registry()
+        let def_id = world
+            .registry()
             .id_of::<EntityDef>(name)
-            .unwrap_or_else(|| {
-                panic!("missing demo entity definition: {name}")
-            });
+            .unwrap_or_else(|| panic!("missing demo entity definition: {name}"));
 
-        let location = Location::new(
-            level_id,
-            Position::new(row, col),
-        );
+        let location = Location::new(level_id, Position::new(row, col));
 
-        world.spawn_entity(def_id, location)
+        world
+            .spawn_entity(def_id, location)
             .expect("demo entity placement must be valid");
     }
 
     // Static demonstration: no simulation updates yet.
-    let frame = paint_world_level(
-        &world,
-        level_id,
-    ).expect("demo level must exist");
+    let frame = paint_world_level(&world, level_id).expect("demo level must exist");
 
-    println!(
-        "Player: {:?}",
-        frame.get(Position::new(7, 2))
-    );
+    println!("Player: {:?}", frame.get(Position::new(7, 2)));
 
-    println!(
-        "Goblin: {:?}",
-        frame.get(Position::new(1, 10))
-    );
+    println!("Goblin: {:?}", frame.get(Position::new(1, 10)));
 
-    request_new_screen_size(
-        frame.width() as f32 * CELL,
-        frame.height() as f32 * CELL,
-    );
+    request_new_screen_size(frame.width() as f32 * CELL, frame.height() as f32 * CELL);
 
     loop {
         clear_background(BLACK);

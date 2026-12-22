@@ -59,7 +59,25 @@ fn a_cloned_sound_is_equal_to_the_original() {
 fn sounds_differ_when_any_field_differs() {
     let base = beep();
 
-    assert_ne!(base, SoundDef { wave: Wave::Sine, ..beep() });
-    assert_ne!(base, SoundDef { frequency: 880.0, ..beep() });
-    assert_ne!(base, SoundDef { volume: 1.0, ..beep() });
+    assert_ne!(
+        base,
+        SoundDef {
+            wave: Wave::Sine,
+            ..beep()
+        }
+    );
+    assert_ne!(
+        base,
+        SoundDef {
+            frequency: 880.0,
+            ..beep()
+        }
+    );
+    assert_ne!(
+        base,
+        SoundDef {
+            volume: 1.0,
+            ..beep()
+        }
+    );
 }

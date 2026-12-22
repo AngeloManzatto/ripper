@@ -5,12 +5,11 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::ripper::packs::pack::{DataFile, DataLocation, Kind, Pack, PackManifest};
 use crate::ripper::content::table::Named;
+use crate::ripper::packs::pack::{DataFile, DataLocation, Kind, Pack, PackManifest};
 
 use super::super::dispatch::build_all;
 use super::fixture::{BEEP, CLICK, EMPTY, GOBLIN, PLAYER, WALL};
-
 
 //-----------------------------------------------------
 // Helpers
@@ -153,7 +152,11 @@ fn problems_in_several_files_are_all_reported() {
 #[test]
 fn entity_files_are_built_with_the_id_of_their_pack_and_name() {
     let root = fresh_temp_dir("ripper_dispatch_entity_ids");
-    let packs = vec![make_pack(&root, "base", &[(Kind::Entity, "goblin", GOBLIN)])];
+    let packs = vec![make_pack(
+        &root,
+        "base",
+        &[(Kind::Entity, "goblin", GOBLIN)],
+    )];
     let mut errors = Vec::new();
 
     let built = build_all(&packs, &mut errors);

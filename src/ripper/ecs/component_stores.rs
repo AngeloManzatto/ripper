@@ -27,9 +27,7 @@ trait ErasedComponentStore<E: 'static>: Any {
 // ErasedComponentStore impl
 //-----------------------------------------------------
 
-impl<E: 'static, C: 'static> ErasedComponentStore<E>
-    for ComponentStore<E, C>
-{
+impl<E: 'static, C: 'static> ErasedComponentStore<E> for ComponentStore<E, C> {
     fn as_any(&self) -> &dyn Any {
         self
     }
@@ -99,9 +97,7 @@ impl<E: 'static> ComponentStores<E> {
 
         match self.stores.entry(type_id) {
             Entry::Vacant(entry) => {
-                entry.insert(
-                    Box::new(ComponentStore::<E, C>::new())
-                );
+                entry.insert(Box::new(ComponentStore::<E, C>::new()));
 
                 true
             }
@@ -132,7 +128,6 @@ impl<E: 'static> ComponentStores<E> {
 
         removed
     }
-
 }
 
 //-----------------------------------------------------
@@ -144,16 +139,14 @@ impl<E: 'static> ComponentStores<E> {
     /// component store.
     ///
     /// Returns None if the component type is not registered.
-    pub fn get_store<C: 'static>(
-        &self,
-    ) -> Option<&ComponentStore<E, C>> {
+    pub fn get_store<C: 'static>(&self) -> Option<&ComponentStore<E, C>> {
         let store = self.stores.get(&TypeId::of::<C>())?;
 
         Some(
             store
                 .as_any()
                 .downcast_ref::<ComponentStore<E, C>>()
-                .expect("registered component store type mismatch")
+                .expect("registered component store type mismatch"),
         )
     }
 
@@ -161,17 +154,14 @@ impl<E: 'static> ComponentStores<E> {
     /// component store.
     ///
     /// Returns None if the component type is not registered.
-    pub fn get_store_mut<C: 'static>(
-        &mut self,
-    ) -> Option<&mut ComponentStore<E, C>> {
+    pub fn get_store_mut<C: 'static>(&mut self) -> Option<&mut ComponentStore<E, C>> {
         let store = self.stores.get_mut(&TypeId::of::<C>())?;
 
         Some(
             store
                 .as_any_mut()
                 .downcast_mut::<ComponentStore<E, C>>()
-                .expect("registered component store type mismatch")
+                .expect("registered component store type mismatch"),
         )
     }
-
 }

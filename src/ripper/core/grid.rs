@@ -21,9 +21,7 @@ pub struct Grid<T> {
 
 impl<T: Clone> Grid<T> {
     pub fn new(width: usize, height: usize, fill: T) -> Self {
-        let len = width
-            .checked_mul(height)
-            .expect("grid dimensions overflow");
+        let len = width.checked_mul(height).expect("grid dimensions overflow");
 
         Self {
             width,
@@ -51,7 +49,6 @@ impl<T> Grid<T> {
     }
 
     pub fn get(&self, pos: Position) -> Option<&T> {
-
         if !self.in_bounds(pos) {
             return None;
         }
@@ -87,8 +84,6 @@ impl<T> Grid<T> {
         let width = self.width;
         let height = self.height;
 
-        (0..height).flat_map(move |row| {
-            (0..width).map(move |col| Position::new(row, col))
-        })
+        (0..height).flat_map(move |row| (0..width).map(move |col| Position::new(row, col)))
     }
 }

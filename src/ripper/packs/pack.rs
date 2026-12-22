@@ -13,7 +13,7 @@ use std::path::PathBuf;
 pub enum Kind {
     Terrain,
     Entity,
-    Sound
+    Sound,
 }
 
 //-----------------------------------------------------
@@ -28,7 +28,7 @@ impl Kind {
         match self {
             Kind::Terrain => "terrain",
             Kind::Entity => "entity",
-            Kind::Sound => "sound"
+            Kind::Sound => "sound",
         }
     }
 

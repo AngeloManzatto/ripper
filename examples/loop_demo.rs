@@ -254,9 +254,8 @@ fn update(state: &mut State, action: Action) -> Result<Vec<Event>, Rejected> {
 
 #[macroquad::main("loop demo")]
 async fn main() {
-
     request_new_screen_size(800.0, 760.0);
-    
+
     let mut state = State {
         ticks: 0,
         turn: 0,
@@ -282,7 +281,6 @@ async fn main() {
     let mut last_change = get_time();
 
     loop {
-
         // Exit game on ESC
         if is_key_pressed(KeyCode::Escape) {
             break;
@@ -342,12 +340,14 @@ async fn main() {
         draw_text(&format!("ticks {}", state.ticks), 20.0, 60.0, 40.0, WHITE);
 
         for (index, actor) in state.actors.iter().enumerate() {
-
             let y = 100.0 + index as f32 * 40.0;
             let mark = if index == state.turn { ">" } else { " " };
 
             draw_text(
-                &format!("{mark} actor {index}: x {} ({:?})", actor.x, actor.controller),
+                &format!(
+                    "{mark} actor {index}: x {} ({:?})",
+                    actor.x, actor.controller
+                ),
                 20.0,
                 y,
                 40.0,
@@ -382,6 +382,5 @@ async fn main() {
         }
 
         next_frame().await;
-
     }
 }

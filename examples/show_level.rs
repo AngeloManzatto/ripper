@@ -29,7 +29,6 @@ const LAYOUT: &str = "\
 //-----------------------------------------------------
 
 fn main() {
-
     let packs = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/packs");
 
     let registry = match load_registry(&packs) {

@@ -242,12 +242,10 @@ fn valid_terrain_builds_with_preexisting_errors() {
         "transparent": true
     }"##;
 
-    let mut errors = vec![
-        FileError::new(
-            Path::new("previous.json").to_path_buf(),
-            format!("previous definition error"),
-        ),
-    ];
+    let mut errors = vec![FileError::new(
+        Path::new("previous.json").to_path_buf(),
+        format!("previous definition error"),
+    )];
 
     let previous_errors = errors.clone();
 

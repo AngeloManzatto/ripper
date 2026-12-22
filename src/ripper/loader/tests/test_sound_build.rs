@@ -58,9 +58,8 @@ fn every_wave_name_builds_its_wave() {
         ("square", Wave::Square),
         ("triangle", Wave::Triangle),
     ] {
-        let text = format!(
-            r#"{{"wave":"{name}","frequency":440.0,"duration_ms":120,"volume":0.5}}"#
-        );
+        let text =
+            format!(r#"{{"wave":"{name}","frequency":440.0,"duration_ms":120,"volume":0.5}}"#);
 
         let (def, errors) = build(&text);
 

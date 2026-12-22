@@ -2,10 +2,7 @@
 // Libraries
 //-----------------------------------------------------
 
-use crate::ripper::core::runtime_id::{
-    RuntimeId,
-    IdAllocator,
-};
+use crate::ripper::core::runtime_id::{IdAllocator, RuntimeId};
 
 use crate::ripper::world::entity::Entity;
 use crate::ripper::world::level::Level;

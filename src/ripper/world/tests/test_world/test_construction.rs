@@ -2,9 +2,9 @@
 // Libraries
 //-----------------------------------------------------
 
-use std::sync::Arc;
 use crate::ripper::test_support::base_registry;
 use crate::ripper::world::world::World;
+use std::sync::Arc;
 
 //-----------------------------------------------------
 // World construction
@@ -27,10 +27,7 @@ fn world_preserves_shared_registry() {
 
     let world = World::new(Arc::clone(&registry));
 
-    assert!(std::ptr::eq(
-        world.registry(),
-        registry.as_ref(),
-    ));
+    assert!(std::ptr::eq(world.registry(), registry.as_ref(),));
 }
 
 #[test]

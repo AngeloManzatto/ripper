@@ -6,7 +6,7 @@ use std::collections::HashSet;
 
 use super::super::defs::entity::EntityDef;
 use super::super::defs::terrain::TerrainDef;
-use super::super::ids::{EntityDefId, Id, TerrainDefId, SoundDefId};
+use super::super::ids::{EntityDefId, Id, SoundDefId, TerrainDefId};
 
 //-----------------------------------------------------
 // Tests
@@ -50,8 +50,14 @@ fn a_generic_id_remembers_its_position() {
 
 #[test]
 fn generic_ids_with_the_same_position_are_equal() {
-    assert_eq!(TerrainDefId::from_position(2), TerrainDefId::from_position(2));
-    assert_ne!(TerrainDefId::from_position(2), TerrainDefId::from_position(3));
+    assert_eq!(
+        TerrainDefId::from_position(2),
+        TerrainDefId::from_position(2)
+    );
+    assert_ne!(
+        TerrainDefId::from_position(2),
+        TerrainDefId::from_position(3)
+    );
 }
 
 #[test]

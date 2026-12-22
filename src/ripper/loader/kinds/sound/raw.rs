@@ -11,7 +11,7 @@ use serde::Deserialize;
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum WaveRaw {
-    Sine, 
+    Sine,
     Square,
     Triangle,
 }
@@ -28,5 +28,5 @@ pub struct SoundRaw {
     pub wave: WaveRaw,
     pub frequency: f32,
     pub duration_ms: u32,
-    pub volume: f32
+    pub volume: f32,
 }

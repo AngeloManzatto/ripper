@@ -78,17 +78,12 @@ impl<E, C> Default for ComponentStore<E, C> {
 //-----------------------------------------------------
 
 impl<E, C> ComponentStore<E, C> {
-
     /// Attaches a component to a runtime identity.
     ///
     /// If a component already exists for this identity,
     /// returns the provided component without replacing
     /// the existing one.
-    pub fn attach(
-        &mut self,
-        id: RuntimeId<E>,
-        component: C,
-    ) -> Result<(), C> {
+    pub fn attach(&mut self, id: RuntimeId<E>, component: C) -> Result<(), C> {
         match self.components.entry(id) {
             Entry::Vacant(entry) => {
                 entry.insert(component);
@@ -110,17 +105,13 @@ impl<E, C> ComponentStore<E, C> {
     }
 }
 
-
 //-----------------------------------------------------
 // ComponentStore acessors
 //-----------------------------------------------------
 
 impl<E, C> ComponentStore<E, C> {
-        /// Returns a mutable reference to the component.
-    pub fn get_mut(
-        &mut self,
-        id: RuntimeId<E>,
-    ) -> Option<&mut C> {
+    /// Returns a mutable reference to the component.
+    pub fn get_mut(&mut self, id: RuntimeId<E>) -> Option<&mut C> {
         self.components.get_mut(&id)
     }
 
@@ -132,18 +123,14 @@ impl<E, C> ComponentStore<E, C> {
     }
 
     /// Iterates over components in ascending identity order.
-    pub fn iter(
-        &self,
-    ) -> impl Iterator<Item = (RuntimeId<E>, &C)> + '_ {
+    pub fn iter(&self) -> impl Iterator<Item = (RuntimeId<E>, &C)> + '_ {
         self.components
             .iter()
             .map(|(&id, component)| (id, component))
     }
 
     /// Mutably iterates over components in ascending identity order.
-    pub fn iter_mut(
-        &mut self,
-    ) -> impl Iterator<Item = (RuntimeId<E>, &mut C)> + '_ {
+    pub fn iter_mut(&mut self) -> impl Iterator<Item = (RuntimeId<E>, &mut C)> + '_ {
         self.components
             .iter_mut()
             .map(|(&id, component)| (id, component))

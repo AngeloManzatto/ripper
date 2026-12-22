@@ -23,7 +23,7 @@ use uuid::Uuid;
 /// assert_eq!(original, restored);
 /// assert_eq!(original.value().get_version_num(), 4);
 /// ```
-/// 
+///
 /// Identifies an independent runtime identity authority.
 ///
 /// Newly generated identities use UUID version 4,
@@ -32,16 +32,7 @@ use uuid::Uuid;
 ///
 /// An authority identity is independent of simulation
 /// seeds, spatial locations and object kinds.
-#[derive(
-    Debug,
-    Clone,
-    Copy,
-    PartialEq,
-    Eq,
-    Hash,
-    PartialOrd,
-    Ord,
-)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct AuthorityId {
     value: Uuid,
 }
@@ -91,7 +82,7 @@ impl AuthorityId {
 /// assert_eq!(a.authority(), b.authority());
 /// assert_eq!(a.value(), 0);
 /// ```
-/// 
+///
 /// Identifies a runtime identity namespace.
 ///
 /// A namespace is identified by its originating
@@ -115,14 +106,8 @@ pub struct NamespaceId {
 
 impl NamespaceId {
     /// Constructs a namespace identity.
-    pub const fn new(
-        authority: AuthorityId,
-        value: u64,
-    ) -> Self {
-        Self {
-            authority,
-            value,
-        }
+    pub const fn new(authority: AuthorityId, value: u64) -> Self {
+        Self { authority, value }
     }
 
     /// Returns the originating authority identity.
@@ -185,7 +170,7 @@ impl NamespaceToken {
 ///
 /// assert_eq!(token.id(), moved.id());
 /// ```
-/// 
+///
 ///
 /// ```compile_fail
 /// use ripper::ripper::core::namespace::{

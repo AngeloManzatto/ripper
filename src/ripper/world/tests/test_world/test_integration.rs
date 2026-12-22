@@ -15,9 +15,7 @@ use super::fixture::world_with_two_spawn_test_levels;
 //-----------------------------------------------------
 
 fn assert_placement_invariants(world: &World) {
-    let locations: Vec<_> = world
-        .query::<Location>()
-        .collect();
+    let locations: Vec<_> = world.query::<Location>().collect();
 
     assert_eq!(locations.len(), world.entity_count());
     assert_eq!(locations.len(), world.location_count());
@@ -27,10 +25,7 @@ fn assert_placement_invariants(world: &World) {
 
         assert!(world.validate_location(*location).is_ok());
 
-        assert_eq!(
-            world.get_component::<Location>(id),
-            Some(location)
-        );
+        assert_eq!(world.get_component::<Location>(id), Some(location));
     }
 }
 
@@ -40,50 +35,29 @@ fn assert_placement_invariants(world: &World) {
 
 #[test]
 fn world_preserves_invariants_throughout_runtime_lifecycle() {
-    let (mut world, level_a, level_b) =
-        world_with_two_spawn_test_levels();
+    let (mut world, level_a, level_b) = world_with_two_spawn_test_levels();
 
     assert_placement_invariants(&world);
 
     let def_id = EntityDefId::new(0);
 
-    let location_a = Location::new(
-        level_a,
-        Position::new(1, 2),
-    );
+    let location_a = Location::new(level_a, Position::new(1, 2));
 
-    let location_b = Location::new(
-        level_b,
-        Position::new(1, 2),
-    );
+    let location_b = Location::new(level_b, Position::new(1, 2));
 
     // Populate independent levels.
 
-    let a = world.spawn_entity(
-        def_id,
-        location_a,
-    ).unwrap();
+    let a = world.spawn_entity(def_id, location_a).unwrap();
 
-    let b = world.spawn_entity(
-        def_id,
-        location_b,
-    ).unwrap();
+    let b = world.spawn_entity(def_id, location_b).unwrap();
 
     assert_placement_invariants(&world);
 
     // Reject an invalid placement.
 
-    let invalid_location = Location::new(
-        level_a,
-        Position::new(100, 100),
-    );
+    let invalid_location = Location::new(level_a, Position::new(100, 100));
 
-    assert!(
-        world.spawn_entity(
-            def_id,
-            invalid_location,
-        ).is_err()
-    );
+    assert!(world.spawn_entity(def_id, invalid_location,).is_err());
 
     assert_placement_invariants(&world);
 
@@ -102,29 +76,19 @@ fn world_preserves_invariants_throughout_runtime_lifecycle() {
 
     assert_placement_invariants(&world);
 
-    let removed_level = world
-        .remove_level(level_a)
-        .unwrap();
+    let removed_level = world.remove_level(level_a).unwrap();
 
     assert_placement_invariants(&world);
 
     // Reinsert the same level with a new identity.
 
-    let new_level_id = world
-        .add_level(removed_level)
-        .unwrap();
+    let new_level_id = world.add_level(removed_level).unwrap();
 
     assert_ne!(level_a, new_level_id);
 
-    let new_location = Location::new(
-        new_level_id,
-        Position::new(1, 2),
-    );
+    let new_location = Location::new(new_level_id, Position::new(1, 2));
 
-    let c = world.spawn_entity(
-        def_id,
-        new_location,
-    ).unwrap();
+    let c = world.spawn_entity(def_id, new_location).unwrap();
 
     assert_ne!(a, c);
 
@@ -132,10 +96,7 @@ fn world_preserves_invariants_throughout_runtime_lifecycle() {
 
     // Verify the surviving independent entity.
 
-    assert_eq!(
-        world.get_component::<Location>(b),
-        Some(&location_b)
-    );
+    assert_eq!(world.get_component::<Location>(b), Some(&location_b));
 
     // Clean up the entire world.
 

@@ -7,10 +7,7 @@ use std::sync::Arc;
 use crate::ripper::content::Registry;
 use crate::ripper::content::ids::EntityDefId;
 
-use crate::ripper::core::namespace::{
-    AuthorityId,
-    NamespaceAuthority,
-};
+use crate::ripper::core::namespace::{AuthorityId, NamespaceAuthority};
 use crate::ripper::core::position::Position;
 
 use crate::ripper::ecs::component_stores::ComponentStores;
@@ -18,9 +15,22 @@ use crate::ripper::ecs::component_stores::ComponentStores;
 use crate::ripper::world::components::location::Location;
 use crate::ripper::world::entity::Entity;
 use crate::ripper::world::entity_store::EntityStore;
-use crate::ripper::world::level_store::LevelStore;
 use crate::ripper::world::ids::{EntityId, LevelId};
 use crate::ripper::world::level::Level;
+use crate::ripper::world::level_store::LevelStore;
+
+use crate::ripper::world::spatial::footprint::{
+    solid_cells,
+    FootprintError,
+};
+
+use crate::ripper::world::spatial::index::SpatialIndex;
+
+use crate::ripper::world::spatial::collision::{
+    indexed_entity_overlaps,
+    EntityOverlap,
+    EntityOverlapError,
+};
 
 //-----------------------------------------------------
 // LevelInsertError
@@ -46,6 +56,8 @@ pub enum SpawnError {
 // PlacementError
 //-----------------------------------------------------
 
+/// Failure to construct or validate an entity's
+/// proposed spatial placement.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PlacementError {
     UnknownLevel(LevelId),
@@ -56,6 +68,8 @@ pub enum PlacementError {
     },
 
     UnknownEntityDefinition(EntityDefId),
+
+    InvalidFootprint(FootprintError),
 }
 
 //-----------------------------------------------------
@@ -72,12 +86,22 @@ pub enum LevelRemoveError {
 // World
 //-----------------------------------------------------
 
+/// Authoritative container of RIPPER runtime state.
+///
+/// Owns runtime levels, entities, component stores and
+/// derived spatial indexes.
+///
+/// Coordinates entity lifecycle operations to preserve
+/// consistency between its authoritative state and
+/// supporting infrastructure.
 pub struct World {
     registry: Arc<Registry>,
     authority: NamespaceAuthority,
     levels: LevelStore,
     entities: EntityStore,
     components: ComponentStores<Entity>,
+
+    solid_index: SpatialIndex,
 }
 
 //-----------------------------------------------------
@@ -109,6 +133,7 @@ impl World {
             levels: LevelStore::new(level_token),
             entities: EntityStore::new(entity_token),
             components,
+            solid_index: SpatialIndex::new(),
         }
     }
 
@@ -135,6 +160,13 @@ impl World {
             .len()
     }
 
+    /// Returns the derived solid occupancy index.
+    ///
+    /// The index is maintained by World lifecycle
+    /// operations and must not be modified independently.
+    pub fn solid_index(&self) -> &SpatialIndex {
+        &self.solid_index
+    }
 }
 
 //-----------------------------------------------------
@@ -142,18 +174,12 @@ impl World {
 //-----------------------------------------------------
 
 impl World {
-
     /// Inserts a level that shares this world's registry.
     ///
     /// Returns ownership of the level if insertion fails.
-    pub fn add_level(
-        &mut self,
-        level: Level,
-    ) -> Result<LevelId, LevelInsertError> {
+    pub fn add_level(&mut self, level: Level) -> Result<LevelId, LevelInsertError> {
         if !std::ptr::eq(self.registry(), level.registry()) {
-            return Err(
-                LevelInsertError::RegistryMismatch(level)
-            );
+            return Err(LevelInsertError::RegistryMismatch(level));
         }
 
         self.levels
@@ -170,10 +196,7 @@ impl World {
     ///
     /// Occupied levels cannot be removed.
     /// Rejected requests leave the world unchanged.
-    pub fn remove_level(
-        &mut self,
-        id: LevelId,
-    ) -> Result<Level, LevelRemoveError> {
+    pub fn remove_level(&mut self, id: LevelId) -> Result<Level, LevelRemoveError> {
         if !self.levels.contains(id) {
             return Err(LevelRemoveError::UnknownLevel(id));
         }
@@ -186,7 +209,6 @@ impl World {
             .remove(id)
             .ok_or(LevelRemoveError::UnknownLevel(id))
     }
-        
 }
 
 //-----------------------------------------------------
@@ -194,14 +216,10 @@ impl World {
 //-----------------------------------------------------
 
 impl World {
-
     /// Resolves a valid destination level for placement.
     ///
     /// Does not validate coordinates or collision rules.
-    pub fn validate_placement_level(
-        &self,
-        level_id: LevelId,
-    ) -> Result<&Level, PlacementError> {
+    pub fn validate_placement_level(&self, level_id: LevelId) -> Result<&Level, PlacementError> {
         self.get_level(level_id)
             .ok_or(PlacementError::UnknownLevel(level_id))
     }
@@ -210,22 +228,14 @@ impl World {
     ///
     /// Does not validate collision, terrain walkability
     /// or the entity's complete spatial footprint.
-    pub fn validate_location(
-        &self,
-        location: Location,
-    ) -> Result<(), PlacementError> {
+    pub fn validate_location(&self, location: Location) -> Result<(), PlacementError> {
         let level_id = location.level_id();
         let position = location.position();
 
         let level = self.validate_placement_level(level_id)?;
 
         if !level.terrain().in_bounds(position) {
-            return Err(
-                PlacementError::PositionOutOfBounds {
-                    level_id,
-                    position,
-                }
-            );
+            return Err(PlacementError::PositionOutOfBounds { level_id, position });
         }
 
         Ok(())
@@ -233,16 +243,12 @@ impl World {
 
     /// Validates that an entity definition exists in the
     /// world's content registry.
-    pub fn validate_entity_definition(
-        &self,
-        def_id: EntityDefId,
-    ) -> Result<(), PlacementError> {
+    pub fn validate_entity_definition(&self, def_id: EntityDefId) -> Result<(), PlacementError> {
         self.registry()
             .try_get(def_id)
             .map(|_| ())
             .ok_or(PlacementError::UnknownEntityDefinition(def_id))
     }
-        
 }
 
 //-----------------------------------------------------
@@ -250,20 +256,48 @@ impl World {
 //-----------------------------------------------------
 
 impl World {
-    /// Creates an entity and attaches its initial location.
+
+    /// Creates an entity, attaches its initial location
+    /// and registers its solid collision footprint.
     ///
-    /// Invalid placement requests leave the world unchanged.
+    /// Recoverable validation failures leave the world
+    /// and spatial index unchanged.
+    ///
+    /// Does not yet enforce terrain or entity collision
+    /// response policies.
     pub fn spawn_entity(
         &mut self,
         def_id: EntityDefId,
         location: Location,
     ) -> Result<EntityId, SpawnError> {
+
+        // Validation phase
+        // 1. Validate entity definition.
+        // 2. Validate location.
+        // 3. Construct the solid footprint.
+
         self.validate_entity_definition(def_id)
             .map_err(SpawnError::InvalidPlacement)?;
 
         self.validate_location(location)
             .map_err(SpawnError::InvalidPlacement)?;
 
+        let definition = self.registry().get(def_id);
+
+        let cells = solid_cells(
+            location.position(),
+            definition.collision(),
+        ).map_err(|error| {
+            SpawnError::InvalidPlacement(
+                PlacementError::InvalidFootprint(error)
+            )
+        })?;
+
+        // Commit phase
+        // 4. Allocate entity identity.
+        // 5. Attach Location.
+        // 6. Insert the indexed footprint.
+    
         let locations = self.components
             .get_store_mut::<Location>()
             .expect("Location component store must be registered");
@@ -279,14 +313,22 @@ impl World {
             "new entity identity already has a Location component"
         );
 
+        self.solid_index.insert(
+            id,
+            location.level_id(),
+            &cells,
+        ).expect(
+            "new entity identity must not already be indexed"
+        );
+
         Ok(id)
     }
 
-    /// Removes an existing entity and all of its
-    /// attached components.
+    /// Removes an entity, its associated components and
+    /// its indexed solid footprint.
     ///
-    /// Returns None if the entity does not exist
-    /// in this world.
+    /// Returns None for an unknown, retired or foreign
+    /// entity identity without modifying world state.
     pub fn despawn_entity(
         &mut self,
         id: EntityId,
@@ -295,19 +337,18 @@ impl World {
 
         self.components.remove_all(id);
 
+        self.solid_index.remove(id)
+            .expect("live entity must have an indexed footprint");
+
         Some(entity)
     }
 
     /// Returns an immutable reference to an existing entity.
     ///
     /// Returns None for unknown, stale or foreign identities.
-    pub fn get_entity(
-        &self,
-        id: EntityId,
-    ) -> Option<&Entity> {
+    pub fn get_entity(&self, id: EntityId) -> Option<&Entity> {
         self.entities.get(id)
     }
-    
 }
 
 //-----------------------------------------------------
@@ -324,9 +365,7 @@ impl World {
         level_id: LevelId,
     ) -> impl Iterator<Item = (EntityId, &Location)> + '_ {
         self.query::<Location>()
-            .filter(move |(_, location)| {
-                location.level_id() == level_id
-            })
+            .filter(move |(_, location)| location.level_id() == level_id)
     }
 
     /// Iterates over entities anchored at the given location.
@@ -338,9 +377,44 @@ impl World {
         anchor: Location,
     ) -> impl Iterator<Item = (EntityId, &Location)> + '_ {
         self.entities_on_level(anchor.level_id())
-            .filter(move |(_, location)| {
-                location.position() == anchor.position()
-            })
+            .filter(move |(_, location)| location.position() == anchor.position())
+    }
+
+    /// Returns entities whose solid footprints overlap
+    /// the candidate cells on the specified level.
+    ///
+    /// Each overlapping entity is returned once, together
+    /// with its first overlapping candidate position.
+    ///
+    /// Results are ordered by entity identity.
+    ///
+    /// An optional entity identity can be excluded from
+    /// the query, for example when evaluating its own
+    /// proposed movement.
+    ///
+    /// This method detects spatial overlaps without
+    /// applying collision or movement policies.
+    ///
+    /// Returns an error if the specified level does not
+    /// exist in this world.
+    pub fn solid_overlaps(
+        &self,
+        level_id: LevelId,
+        candidate: &[Position],
+        exclude: Option<EntityId>,
+    ) -> Result<Vec<EntityOverlap>, EntityOverlapError> {
+        if self.get_level(level_id).is_none() {
+            return Err(
+                EntityOverlapError::UnknownLevel(level_id)
+            );
+        }
+
+        Ok(indexed_entity_overlaps(
+            &self.solid_index,
+            level_id,
+            candidate,
+            exclude,
+        ))
     }
 }
 
@@ -349,22 +423,16 @@ impl World {
 //-----------------------------------------------------
 
 impl World {
-
     /// Returns a component associated with an existing entity.
     ///
     /// Returns None if the entity does not exist, the component
     /// type is not registered, or the entity has no such component.
-    pub fn get_component<C: 'static>(
-        &self,
-        id: EntityId,
-    ) -> Option<&C> {
+    pub fn get_component<C: 'static>(&self, id: EntityId) -> Option<&C> {
         if !self.entities.contains(id) {
             return None;
         }
 
-        self.components
-            .get_store::<C>()?
-            .get(id)
+        self.components.get_store::<C>()?.get(id)
     }
 
     /// Iterates over existing entities possessing
@@ -372,16 +440,13 @@ impl World {
     ///
     /// Returns an empty iterator if the component
     /// type is not registered.
-    pub fn query<C: 'static>(
-        &self,
-    ) -> impl Iterator<Item = (EntityId, &C)> + '_ {
+    pub fn query<C: 'static>(&self) -> impl Iterator<Item = (EntityId, &C)> + '_ {
         self.components
             .get_store::<C>()
             .into_iter()
             .flat_map(|store| store.iter())
             .filter(move |(id, _)| self.entities.contains(*id))
     }
-
 }
 
 //-----------------------------------------------------
@@ -403,20 +468,11 @@ mod tests {
         let level_namespace = world.levels.namespace();
         let entity_namespace = world.entities.namespace();
 
-        assert_ne!(
-            level_namespace,
-            entity_namespace,
-        );
+        assert_ne!(level_namespace, entity_namespace,);
 
-        assert_eq!(
-            level_namespace.authority(),
-            world.authority_id(),
-        );
+        assert_eq!(level_namespace.authority(), world.authority_id(),);
 
-        assert_eq!(
-            entity_namespace.authority(),
-            world.authority_id(),
-        );
+        assert_eq!(entity_namespace.authority(), world.authority_id(),);
     }
 
     #[test]
@@ -425,13 +481,9 @@ mod tests {
 
         let world = World::new(registry);
 
-        assert!(
-            world.components.is_registered::<Location>()
-        );
+        assert!(world.components.is_registered::<Location>());
 
-        let locations = world.components
-            .get_store::<Location>()
-            .unwrap();
+        let locations = world.components.get_store::<Location>().unwrap();
 
         assert!(locations.is_empty());
     }
@@ -451,6 +503,4 @@ mod tests {
         assert!(a.components.is_registered::<Location>());
         assert!(b.components.is_registered::<Location>());
     }
-    
 }
-

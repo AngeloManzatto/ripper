@@ -6,13 +6,14 @@
 // Libraries
 //-----------------------------------------------------
 
-pub mod ids;
+pub mod components;
 pub mod entity;
 pub mod entity_store;
+pub mod ids;
 pub mod layout;
 pub mod level;
 pub mod level_store;
-pub mod components;
+pub mod spatial;
 pub mod world;
 
 #[cfg(test)]

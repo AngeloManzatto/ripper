@@ -3,8 +3,8 @@
 //-----------------------------------------------------
 
 use super::defs::entity::EntityDef;
-use super::defs::terrain::TerrainDef;
 use super::defs::sound::SoundDef;
+use super::defs::terrain::TerrainDef;
 
 use super::ids::{Id, MAX_DEFS_PER_KIND};
 use super::table::{Named, Table};
@@ -49,7 +49,6 @@ impl Registered for SoundDef {
     }
 }
 
-
 //-----------------------------------------------------
 // Registry Defs
 //-----------------------------------------------------
@@ -60,7 +59,7 @@ impl Registered for SoundDef {
 pub struct RegistryDefs {
     pub terrains: Vec<TerrainDef>,
     pub entities: Vec<EntityDef>,
-    pub sounds  : Vec<SoundDef>,
+    pub sounds: Vec<SoundDef>,
 }
 
 //-----------------------------------------------------
@@ -75,7 +74,7 @@ pub struct RegistryDefs {
 pub struct Registry {
     terrains: Table<TerrainDef>,
     entities: Table<EntityDef>,
-    sounds  : Table<SoundDef>
+    sounds: Table<SoundDef>,
 }
 
 impl Registry {
@@ -88,7 +87,7 @@ impl Registry {
         Registry {
             terrains: build_table(defs.terrains),
             entities: build_table(defs.entities),
-            sounds  : build_table(defs.sounds)
+            sounds: build_table(defs.sounds),
         }
     }
 
@@ -113,7 +112,6 @@ impl Registry {
     pub fn try_get<D: Registered>(&self, id: Id<D>) -> Option<&D> {
         self.table::<D>().get(id.position())
     }
-
 }
 
 //-----------------------------------------------------

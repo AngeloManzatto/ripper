@@ -3,16 +3,16 @@
 //-----------------------------------------------------
 
 use super::super::defs::entity::EntityDef;
+use super::super::defs::sound::{SoundDef, Wave};
 use super::super::defs::terrain::TerrainDef;
-use super::super::defs::sound::{Wave, SoundDef};
-use super::super::ids::{EntityDefId, TerrainDefId, SoundDefId, MAX_DEFS_PER_KIND};
+use super::super::ids::{EntityDefId, MAX_DEFS_PER_KIND, SoundDefId, TerrainDefId};
 use super::super::registry::{Registered, Registry, RegistryDefs};
 use super::super::sprite::SpriteCell;
 use super::super::table::Named;
 
 use crate::ripper::core::color::Color;
 use crate::ripper::core::grid::Grid;
-use crate::ripper::test_support::{base_registry, EMPTY_ID, WALL_ID, wall, empty};
+use crate::ripper::test_support::{EMPTY_ID, WALL_ID, base_registry, empty, wall};
 
 //-----------------------------------------------------
 // Helpers
@@ -49,7 +49,10 @@ fn entities(count: usize) -> Vec<EntityDef> {
 // helper, next to terrains(count) and entities(count)
 fn sounds(count: usize) -> Vec<SoundDef> {
     (0..count)
-        .map(|n| SoundDef { id: format!("base:s{n}"), ..beep() })
+        .map(|n| SoundDef {
+            id: format!("base:s{n}"),
+            ..beep()
+        })
         .collect()
 }
 
@@ -111,11 +114,10 @@ fn a_registry_made_from_nothing_is_empty() {
 
 #[test]
 fn a_registry_keeps_terrains_and_entities_apart() {
-
     let registry = Registry::new(RegistryDefs {
         terrains: vec![terrain("base:wall")],
         entities: vec![entity("base:goblin"), entity("base:tree")],
-        sounds  : vec![click(), beep()]
+        sounds: vec![click(), beep()],
     });
 
     assert_eq!(registry.table::<TerrainDef>().len(), 1);

@@ -2,13 +2,10 @@
 // Libraries
 //-----------------------------------------------------
 
-use crate::ripper::core::namespace::{
-    NamespaceAuthority,
-    NamespaceToken,
-};
+use crate::ripper::core::namespace::{NamespaceAuthority, NamespaceToken};
 
-use crate::ripper::core::store::Store;
 use crate::ripper::core::runtime_id::RuntimeId;
+use crate::ripper::core::store::Store;
 
 //-----------------------------------------------------
 // Test helpers
@@ -268,10 +265,7 @@ fn store_iteration_follows_identity_order() {
         assert!(store.insert(ObjectA).is_ok());
     }
 
-    let actual: Vec<u64> = store
-        .iter()
-        .map(|(id, _)| id.value())
-        .collect();
+    let actual: Vec<u64> = store.iter().map(|(id, _)| id.value()).collect();
 
     let expected: Vec<u64> = (0..100).collect();
 
@@ -290,13 +284,7 @@ fn store_iteration_preserves_identity_object_association() {
         .map(|(id, object)| (id, object.as_str()))
         .collect();
 
-    assert_eq!(
-        actual,
-        vec![
-            (a, "Goblin"),
-            (b, "Dragon"),
-        ]
-    );
+    assert_eq!(actual, vec![(a, "Goblin"), (b, "Dragon"),]);
 }
 
 #[test]
@@ -324,10 +312,7 @@ fn mutable_iteration_follows_identity_order() {
         store.insert(0).unwrap();
     }
 
-    let actual: Vec<u64> = store
-        .iter_mut()
-        .map(|(id, _)| id.value())
-        .collect();
+    let actual: Vec<u64> = store.iter_mut().map(|(id, _)| id.value()).collect();
 
     let expected: Vec<u64> = (0..100).collect();
 
@@ -540,10 +525,7 @@ fn iteration_skips_removed_objects() {
 
     assert_eq!(store.remove(b), Some(20));
 
-    let values: Vec<u32> = store
-        .iter()
-        .map(|(_, object)| *object)
-        .collect();
+    let values: Vec<u32> = store.iter().map(|(_, object)| *object).collect();
 
     assert_eq!(values, vec![10, 30]);
 }
@@ -560,10 +542,7 @@ fn iteration_remains_ordered_after_removal_and_insertion() {
 
     let _d = store.insert(ObjectA).ok().unwrap();
 
-    let ids: Vec<u64> = store
-        .iter()
-        .map(|(id, _)| id.value())
-        .collect();
+    let ids: Vec<u64> = store.iter().map(|(id, _)| id.value()).collect();
 
     assert_eq!(ids, vec![0, 2, 3]);
 }
@@ -606,7 +585,10 @@ fn foreign_authority_identity_cannot_access_or_remove_local_object() {
 
     assert_eq!(goblin.value(), dragon.value());
     assert_eq!(goblin.namespace().value(), dragon.namespace().value());
-    assert_ne!(goblin.namespace().authority(), dragon.namespace().authority());
+    assert_ne!(
+        goblin.namespace().authority(),
+        dragon.namespace().authority()
+    );
 
     assert!(!b.contains(goblin));
     assert!(b.get(goblin).is_none());

@@ -17,7 +17,7 @@ fn a_new_grid_has_its_size_and_is_filled() {
     assert_eq!(grid.height(), 3);
     for row in 0..3 {
         for col in 0..4 {
-            let position= Position::new(row, col);
+            let position = Position::new(row, col);
             assert_eq!(grid.get(position), Some(&7));
         }
     }

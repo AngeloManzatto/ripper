@@ -18,7 +18,10 @@ fn cell_with_background(n: u8) -> Cell {
 
 #[test]
 fn a_blank_frame_is_black_pixels() {
-    assert_eq!(frame_to_background_rgb(&blank_frame(2, 1)), vec![0, 0, 0, 0, 0, 0]);
+    assert_eq!(
+        frame_to_background_rgb(&blank_frame(2, 1)),
+        vec![0, 0, 0, 0, 0, 0]
+    );
 }
 
 #[test]
@@ -29,7 +32,8 @@ fn there_are_three_numbers_per_cell() {
 #[test]
 fn the_pixel_is_the_background_not_the_foreground() {
     let mut frame = blank_frame(1, 1);
-    *frame.get_mut(Position::new(0, 0)).unwrap() = Cell::new('#', Color::new(1, 2, 3), Color::new(4, 5, 6));
+    *frame.get_mut(Position::new(0, 0)).unwrap() =
+        Cell::new('#', Color::new(1, 2, 3), Color::new(4, 5, 6));
 
     assert_eq!(frame_to_background_rgb(&frame), vec![4, 5, 6]);
 }
