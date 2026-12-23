@@ -127,9 +127,49 @@ Transform RIPPER from an engine that defines, validates and displays content int
 - Projected full regression: 893 passing tests.
 - Final full regression: pending.
 
+### 2.7 — Actions (completed)
+
+- [x] 2.7.1 — Action code foundation
+- [x] 2.7.2 — Strongly typed action intentions
+- [x] 2.7.3 — Action requests and actor identity
+- [x] 2.7.4 — Configurable action bindings
+- [x] 2.7.5 — Action vocabulary management
+- [x] 2.7.6 — Action resolution and error semantics
+- [x] 2.7.7 — Action request collection infrastructure
+- [x] 2.7.8 — Integration and regression tests
+- [x] 2.7.9 — Milestone documentation
+
+#### Architectural contracts
+
+- Action codes have no intrinsic gameplay meaning.
+- Different vocabularies may assign different meanings
+  to the same action code.
+- Action intentions are strongly typed.
+- Requests preserve the runtime identity of their actor.
+- Constructing a request does not authorize control.
+- Resolution does not execute actions.
+- Duplicate requests are preserved.
+- Submission order does not establish execution priority.
+- Internal action semantics and diagnostics are not
+  automatically exposed to research agents.
+
+#### Deferred integration
+
+- Contextual vocabulary selection and controlled switching.
+- Vocabulary identity and version tracking for replay.
+- Controller ownership and authorization.
+- Dynamic capabilities and action eligibility.
+- Simulation scheduling and conflict resolution.
+- Action execution and event generation.
+
+#### Verification
+
+- Focused action regression: 38 passed, 0 failed.
+- Full regression: 931 passed, 0 failed, 17 filtered out.
+
 #### Next milestone
 
-2.7 — Actions
+2.8 — Events
 
 ### Milestone C — A controllable world
 
