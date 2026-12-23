@@ -2,11 +2,7 @@
 // Libraries
 //-----------------------------------------------------
 
-use super::{
-    ActionRequest,
-    ActionIntent,
-    ActionVocabulary,
-};
+use super::{ActionIntent, ActionRequest, ActionVocabulary};
 
 //-----------------------------------------------------
 // ResolvedAction
@@ -35,9 +31,7 @@ pub struct ResolvedAction {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ActionResolutionError {
     /// The requested code is not bound in the vocabulary.
-    UnboundCode {
-        request: ActionRequest,
-    },
+    UnboundCode { request: ActionRequest },
 }
 
 //-----------------------------------------------------
@@ -74,14 +68,7 @@ pub fn resolve_action(
 ) -> Result<ResolvedAction, ActionResolutionError> {
     let intent = vocabulary
         .resolve(request.code())
-        .ok_or(
-            ActionResolutionError::UnboundCode {
-                request,
-            }
-        )?;
+        .ok_or(ActionResolutionError::UnboundCode { request })?;
 
-    Ok(ResolvedAction {
-        request,
-        intent,
-    })
+    Ok(ResolvedAction { request, intent })
 }

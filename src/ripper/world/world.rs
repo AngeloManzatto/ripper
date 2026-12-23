@@ -19,23 +19,15 @@ use crate::ripper::world::ids::{EntityId, LevelId};
 use crate::ripper::world::level::Level;
 use crate::ripper::world::level_store::LevelStore;
 
-use crate::ripper::world::spatial::footprint::{
-    FootprintError,
-};
+use crate::ripper::world::spatial::footprint::FootprintError;
 
-use crate::ripper::world::spatial::index::{
-    SpatialIndex,
-    SpatialIndexError,
-};
+use crate::ripper::world::spatial::index::{SpatialIndex, SpatialIndexError};
 
 use crate::ripper::world::spatial::collision::{
-    indexed_entity_overlaps,
-    EntityOverlap,
-    EntityOverlapError,
+    EntityOverlap, EntityOverlapError, indexed_entity_overlaps,
 };
 
-use crate::ripper::world::spatial::placement::
-    resolve_placement_footprint;
+use crate::ripper::world::spatial::placement::resolve_placement_footprint;
 
 //-----------------------------------------------------
 // LevelInsertError
@@ -81,7 +73,6 @@ pub enum PlacementError {
         level_id: LevelId,
         position: Position,
     },
-
 }
 
 //-----------------------------------------------------
@@ -289,7 +280,6 @@ impl World {
 //-----------------------------------------------------
 
 impl World {
-
     /// Creates an entity and attaches its initial location
     /// while maintaining the derived spatial index.
     ///
@@ -304,20 +294,18 @@ impl World {
         def_id: EntityDefId,
         location: Location,
     ) -> Result<EntityId, SpawnError> {
-        let cells = resolve_placement_footprint(
-            self,
-            def_id,
-            location,
-        )
-        .map_err(SpawnError::InvalidPlacement)?;
+        let cells = resolve_placement_footprint(self, def_id, location)
+            .map_err(SpawnError::InvalidPlacement)?;
 
-        let locations = self.components
+        let locations = self
+            .components
             .get_store_mut::<Location>()
             .expect("Location component store must be registered");
 
         let entity = Entity::new(def_id);
 
-        let id = self.entities
+        let id = self
+            .entities
             .insert(entity)
             .map_err(|_| SpawnError::IdentityExhausted)?;
 
@@ -338,15 +326,13 @@ impl World {
     ///
     /// Returns None for an unknown, retired or foreign
     /// entity identity without modifying world state.
-    pub fn despawn_entity(
-        &mut self,
-        id: EntityId,
-    ) -> Option<Entity> {
+    pub fn despawn_entity(&mut self, id: EntityId) -> Option<Entity> {
         let entity = self.entities.remove(id)?;
 
         self.components.remove_all(id);
 
-        self.solid_index.remove(id)
+        self.solid_index
+            .remove(id)
             .expect("live entity must have an indexed footprint");
 
         Some(entity)
@@ -413,9 +399,7 @@ impl World {
         exclude: Option<EntityId>,
     ) -> Result<Vec<EntityOverlap>, EntityOverlapError> {
         if self.get_level(level_id).is_none() {
-            return Err(
-                EntityOverlapError::UnknownLevel(level_id)
-            );
+            return Err(EntityOverlapError::UnknownLevel(level_id));
         }
 
         Ok(indexed_entity_overlaps(
@@ -542,14 +526,11 @@ impl World {
             .ok_or(RelocationError::UnknownEntity(id))?
             .def_id();
 
-        let cells = resolve_placement_footprint(
-            self,
-            def_id,
-            destination,
-        )
-        .map_err(RelocationError::InvalidPlacement)?;
+        let cells = resolve_placement_footprint(self, def_id, destination)
+            .map_err(RelocationError::InvalidPlacement)?;
 
-        let locations = self.components
+        let locations = self
+            .components
             .get_store_mut::<Location>()
             .ok_or(RelocationError::MissingLocation(id))?;
 
@@ -560,11 +541,7 @@ impl World {
         let previous = *location;
 
         self.solid_index
-            .replace(
-                id,
-                destination.level_id(),
-                &cells,
-            )
+            .replace(id, destination.level_id(), &cells)
             .map_err(RelocationError::IndexError)?;
 
         *location = destination;
@@ -587,51 +564,32 @@ fn relocation_index_failure_preserves_location() {
 
     let registry = Arc::new(Registry::new(RegistryDefs {
         terrains: vec![empty()],
-        entities: vec![
-            EntityDef::new(
-                String::from("test:solid"),
-                1,
-                Grid::new(1, 1, SpriteCell::default()),
-                Grid::new(1, 1, true),
-            ),
-        ],
+        entities: vec![EntityDef::new(
+            String::from("test:solid"),
+            1,
+            Grid::new(1, 1, SpriteCell::default()),
+            Grid::new(1, 1, true),
+        )],
         ..Default::default()
     }));
 
-    let def_id = registry
-        .id_of::<EntityDef>("test:solid")
-        .unwrap();
+    let def_id = registry.id_of::<EntityDef>("test:solid").unwrap();
 
-    let level = Level::from_layout(
-        "..",
-        Arc::clone(&registry),
-    )
-    .unwrap();
+    let level = Level::from_layout("..", Arc::clone(&registry)).unwrap();
 
     let mut world = World::new(registry);
     let level_id = world.add_level(level).unwrap();
 
-    let origin = Location::new(
-        level_id,
-        Position::new(0, 0),
-    );
+    let origin = Location::new(level_id, Position::new(0, 0));
 
-    let entity = world
-        .spawn_entity(def_id, origin)
-        .unwrap();
+    let entity = world.spawn_entity(def_id, origin).unwrap();
 
     // Deliberately violate the internal index invariant.
     world.solid_index.remove(entity).unwrap();
 
-    let destination = Location::new(
-        level_id,
-        Position::new(0, 1),
-    );
+    let destination = Location::new(level_id, Position::new(0, 1));
 
-    let result = world.relocate_entity(
-        entity,
-        destination,
-    );
+    let result = world.relocate_entity(entity, destination);
 
     assert!(matches!(
         result,
@@ -642,10 +600,7 @@ fn relocation_index_failure_preserves_location() {
         ) if id == entity
     ));
 
-    assert_eq!(
-        world.get_component::<Location>(entity),
-        Some(&origin)
-    );
+    assert_eq!(world.get_component::<Location>(entity), Some(&origin));
 
     assert_eq!(world.entity_count(), 1);
     assert_eq!(world.location_count(), 1);
@@ -663,68 +618,47 @@ fn relocation_preserves_unrelated_components() {
 
     let registry = Arc::new(Registry::new(RegistryDefs {
         terrains: vec![empty()],
-        entities: vec![
-            EntityDef::new(
-                String::from("test:solid"),
-                1,
-                Grid::new(1, 1, SpriteCell::default()),
-                Grid::new(1, 1, true),
-            ),
-        ],
+        entities: vec![EntityDef::new(
+            String::from("test:solid"),
+            1,
+            Grid::new(1, 1, SpriteCell::default()),
+            Grid::new(1, 1, true),
+        )],
         ..Default::default()
     }));
 
-    let def_id = registry
-        .id_of::<EntityDef>("test:solid")
-        .unwrap();
+    let def_id = registry.id_of::<EntityDef>("test:solid").unwrap();
 
-    let level = Level::from_layout(
-        "..",
-        Arc::clone(&registry),
-    )
-    .unwrap();
+    let level = Level::from_layout("..", Arc::clone(&registry)).unwrap();
 
     let mut world = World::new(registry);
     let level_id = world.add_level(level).unwrap();
 
-    let entity = world.spawn_entity(
-        def_id,
-        Location::new(level_id, Position::new(0, 0)),
-    )
-    .unwrap();
+    let entity = world
+        .spawn_entity(def_id, Location::new(level_id, Position::new(0, 0)))
+        .unwrap();
 
     // Register an arbitrary component type.
     assert!(world.components.register::<u32>());
 
     assert!(
-        world.components
+        world
+            .components
             .get_store_mut::<u32>()
             .unwrap()
             .attach(entity, 42)
             .is_ok()
     );
 
-    let destination = Location::new(
-        level_id,
-        Position::new(0, 1),
-    );
+    let destination = Location::new(level_id, Position::new(0, 1));
 
     world.relocate_entity(entity, destination).unwrap();
 
-    assert_eq!(
-        world.get_component::<Location>(entity),
-        Some(&destination)
-    );
+    assert_eq!(world.get_component::<Location>(entity), Some(&destination));
 
-    assert_eq!(
-        world.get_component::<u32>(entity),
-        Some(&42)
-    );
+    assert_eq!(world.get_component::<u32>(entity), Some(&42));
 
-    assert_eq!(
-        world.get_entity(entity).unwrap().def_id(),
-        def_id
-    );
+    assert_eq!(world.get_entity(entity).unwrap().def_id(), def_id);
 
     assert_eq!(world.entity_count(), 1);
 }

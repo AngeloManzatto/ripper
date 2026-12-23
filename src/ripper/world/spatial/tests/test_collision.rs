@@ -6,9 +6,9 @@ use std::sync::Arc;
 
 use crate::ripper::test_support::{empty, wall};
 
+use crate::ripper::content::{Registry, RegistryDefs};
 use crate::ripper::core::grid::Grid;
 use crate::ripper::core::position::Position;
-use crate::ripper::content::{Registry, RegistryDefs};
 
 use crate::ripper::world::level::Level;
 use crate::ripper::world::spatial::collision::{
@@ -18,11 +18,7 @@ use crate::ripper::world::spatial::collision::{
 
 use crate::ripper::world::spatial::footprint::solid_cells;
 
-use super::fixture::{
-    create_level,
-    overlap_test_world,
-    spawn_overlap_entity,
-};
+use super::fixture::{create_level, overlap_test_world, spawn_overlap_entity};
 
 //-----------------------------------------------------
 // Tests - Terrain collision
@@ -259,19 +255,12 @@ fn overlap_preserves_candidate_iteration_order() {
 fn detects_overlap_beyond_entity_anchor() {
     let (mut world, level, _) = overlap_test_world();
 
-    let entity = spawn_overlap_entity(
-        &mut world,
-        level,
-        Position::new(1, 1),
-        "test:solid",
-    );
+    let entity = spawn_overlap_entity(&mut world, level, Position::new(1, 1), "test:solid");
 
     let position = Position::new(1, 2);
 
     assert_eq!(
-        entity_overlaps(
-            &world, level, &[position], None
-        ).unwrap(),
+        entity_overlaps(&world, level, &[position], None).unwrap(),
         vec![EntityOverlap {
             entity_id: entity,
             position,
@@ -285,14 +274,12 @@ fn ignores_entities_on_other_levels() {
 
     let position = Position::new(1, 1);
 
-    spawn_overlap_entity(
-        &mut world, b, position, "test:solid"
-    );
+    spawn_overlap_entity(&mut world, b, position, "test:solid");
 
     assert!(
-        entity_overlaps(
-            &world, a, &[position], None
-        ).unwrap().is_empty()
+        entity_overlaps(&world, a, &[position], None)
+            .unwrap()
+            .is_empty()
     );
 }
 
@@ -302,18 +289,12 @@ fn excludes_the_specified_entity() {
 
     let position = Position::new(1, 1);
 
-    let actor = spawn_overlap_entity(
-        &mut world, level, position, "test:solid"
-    );
+    let actor = spawn_overlap_entity(&mut world, level, position, "test:solid");
 
-    let obstacle = spawn_overlap_entity(
-        &mut world, level, position, "test:solid"
-    );
+    let obstacle = spawn_overlap_entity(&mut world, level, position, "test:solid");
 
     assert_eq!(
-        entity_overlaps(
-            &world, level, &[position], Some(actor)
-        ).unwrap(),
+        entity_overlaps(&world, level, &[position], Some(actor)).unwrap(),
         vec![EntityOverlap {
             entity_id: obstacle,
             position,
@@ -325,17 +306,12 @@ fn excludes_the_specified_entity() {
 fn empty_candidate_has_no_overlaps() {
     let (mut world, level, _) = overlap_test_world();
 
-    spawn_overlap_entity(
-        &mut world,
-        level,
-        Position::new(1, 1),
-        "test:solid",
-    );
+    spawn_overlap_entity(&mut world, level, Position::new(1, 1), "test:solid");
 
     assert!(
-        entity_overlaps(
-            &world, level, &[], None
-        ).unwrap().is_empty()
+        entity_overlaps(&world, level, &[], None)
+            .unwrap()
+            .is_empty()
     );
 }
 
@@ -345,14 +321,12 @@ fn non_solid_entity_does_not_produce_solid_overlap() {
 
     let position = Position::new(1, 1);
 
-    spawn_overlap_entity(
-        &mut world, level, position, "test:plate"
-    );
+    spawn_overlap_entity(&mut world, level, position, "test:plate");
 
     assert!(
-        entity_overlaps(
-            &world, level, &[position], None
-        ).unwrap().is_empty()
+        entity_overlaps(&world, level, &[position], None)
+            .unwrap()
+            .is_empty()
     );
 }
 
@@ -362,18 +336,12 @@ fn reports_all_overlapping_entities() {
 
     let position = Position::new(1, 1);
 
-    let a = spawn_overlap_entity(
-        &mut world, level, position, "test:solid"
-    );
+    let a = spawn_overlap_entity(&mut world, level, position, "test:solid");
 
-    let b = spawn_overlap_entity(
-        &mut world, level, position, "test:solid"
-    );
+    let b = spawn_overlap_entity(&mut world, level, position, "test:solid");
 
     assert_eq!(
-        entity_overlaps(
-            &world, level, &[position], None
-        ).unwrap(),
+        entity_overlaps(&world, level, &[position], None).unwrap(),
         vec![
             EntityOverlap {
                 entity_id: a,
@@ -393,34 +361,24 @@ fn despawned_entity_does_not_produce_overlap() {
 
     let position = Position::new(1, 1);
 
-    let entity = spawn_overlap_entity(
-        &mut world, level, position, "test:solid"
-    );
+    let entity = spawn_overlap_entity(&mut world, level, position, "test:solid");
 
     world.despawn_entity(entity).unwrap();
 
     assert!(
-        entity_overlaps(
-            &world, level, &[position], None
-        ).unwrap().is_empty()
+        entity_overlaps(&world, level, &[position], None)
+            .unwrap()
+            .is_empty()
     );
 }
 
 #[test]
 fn rejects_foreign_level() {
     let (world, _, _) = overlap_test_world();
-    let (_other_world, foreign_level, _) =
-        overlap_test_world();
+    let (_other_world, foreign_level, _) = overlap_test_world();
 
     assert_eq!(
-        entity_overlaps(
-            &world,
-            foreign_level,
-            &[Position::new(1, 1)],
-            None,
-        ),
-        Err(EntityOverlapError::UnknownLevel(
-            foreign_level
-        ))
+        entity_overlaps(&world, foreign_level, &[Position::new(1, 1)], None,),
+        Err(EntityOverlapError::UnknownLevel(foreign_level))
     );
 }

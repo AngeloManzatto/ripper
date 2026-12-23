@@ -9,6 +9,7 @@ pub mod grid;
 pub mod namespace;
 pub mod position;
 pub mod runtime_id;
+pub mod schema;
 pub mod store;
 
 #[cfg(test)]

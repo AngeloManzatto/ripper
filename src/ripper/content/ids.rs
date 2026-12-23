@@ -8,6 +8,7 @@ use std::hash::{Hash, Hasher};
 use std::marker::PhantomData;
 
 use super::defs::entity::EntityDef;
+use super::defs::event::EventDef;
 use super::defs::sound::SoundDef;
 use super::defs::terrain::TerrainDef;
 
@@ -122,3 +123,6 @@ pub type EntityDefId = Id<EntityDef>;
 
 /// The id of a sound definition.
 pub type SoundDefId = Id<SoundDef>;
+
+/// Identifies an event definition in the content registry.
+pub type EventDefId = Id<EventDef>;

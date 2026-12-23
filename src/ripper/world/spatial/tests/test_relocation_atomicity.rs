@@ -7,19 +7,11 @@ use crate::ripper::core::position::Position;
 use crate::ripper::world::components::location::Location;
 use crate::ripper::world::ids::EntityId;
 
-use crate::ripper::world::world::{
-    World,
-    RelocationError,
-    PlacementError,
-};
+use crate::ripper::world::world::{PlacementError, RelocationError, World};
 
-use crate::ripper::world::spatial::index::
-    build_solid_index;
+use crate::ripper::world::spatial::index::build_solid_index;
 
-use super::fixture::{
-    overlap_test_world,
-    spawn_overlap_entity,
-};
+use super::fixture::{overlap_test_world, spawn_overlap_entity};
 
 //-----------------------------------------------------
 // Atomicity helper
@@ -43,9 +35,7 @@ fn assert_rejected_relocation(
     let before_entity_count = world.entity_count();
     let before_level_count = world.level_count();
 
-    let error = world
-        .relocate_entity(entity_id, destination)
-        .unwrap_err();
+    let error = world.relocate_entity(entity_id, destination).unwrap_err();
 
     let after_locations: Vec<_> = world
         .query::<Location>()
@@ -55,25 +45,13 @@ fn assert_rejected_relocation(
     assert_eq!(world.entity_count(), before_entity_count);
     assert_eq!(world.level_count(), before_level_count);
 
-    assert_eq!(
-        before_locations,
-        after_locations
-    );
+    assert_eq!(before_locations, after_locations);
 
-    assert_eq!(
-        world.location_count(),
-        before_locations.len()
-    );
+    assert_eq!(world.location_count(), before_locations.len());
 
-    assert_eq!(
-        world.solid_index(),
-        &before_index
-    );
+    assert_eq!(world.solid_index(), &before_index);
 
-    assert_eq!(
-        build_solid_index(world).unwrap(),
-        before_index
-    );
+    assert_eq!(build_solid_index(world).unwrap(), before_index);
 
     error
 }
@@ -86,20 +64,11 @@ fn assert_rejected_relocation(
 fn relocation_rejects_out_of_bounds_anchor_atomically() {
     let (mut world, level, _) = overlap_test_world();
 
-    let entity = spawn_overlap_entity(
-        &mut world,
-        level,
-        Position::new(0, 0),
-        "test:solid",
-    );
+    let entity = spawn_overlap_entity(&mut world, level, Position::new(0, 0), "test:solid");
 
     let position = Position::new(0, 4);
 
-    let error = assert_rejected_relocation(
-        &mut world,
-        entity,
-        Location::new(level, position),
-    );
+    let error = assert_rejected_relocation(&mut world, entity, Location::new(level, position));
 
     assert!(matches!(
         error,
@@ -117,12 +86,7 @@ fn relocation_rejects_out_of_bounds_anchor_atomically() {
 fn relocation_rejects_invalid_footprint_atomically() {
     let (mut world, level, _) = overlap_test_world();
 
-    let entity = spawn_overlap_entity(
-        &mut world,
-        level,
-        Position::new(0, 0),
-        "test:solid",
-    );
+    let entity = spawn_overlap_entity(&mut world, level, Position::new(0, 0), "test:solid");
 
     let error = assert_rejected_relocation(
         &mut world,
@@ -146,23 +110,14 @@ fn relocation_rejects_invalid_footprint_atomically() {
 fn relocation_rejects_foreign_level_atomically() {
     let (mut world, level, _) = overlap_test_world();
 
-    let (_foreign_world, foreign_level, _) =
-        overlap_test_world();
+    let (_foreign_world, foreign_level, _) = overlap_test_world();
 
-    let entity = spawn_overlap_entity(
-        &mut world,
-        level,
-        Position::new(0, 0),
-        "test:solid",
-    );
+    let entity = spawn_overlap_entity(&mut world, level, Position::new(0, 0), "test:solid");
 
     let error = assert_rejected_relocation(
         &mut world,
         entity,
-        Location::new(
-            foreign_level,
-            Position::new(0, 0),
-        ),
+        Location::new(foreign_level, Position::new(0, 0)),
     );
 
     assert!(matches!(
@@ -177,15 +132,9 @@ fn relocation_rejects_foreign_level_atomically() {
 fn relocation_rejects_foreign_entity_atomically() {
     let (mut world, level, _) = overlap_test_world();
 
-    let (mut foreign_world, foreign_level, _) =
-        overlap_test_world();
+    let (mut foreign_world, foreign_level, _) = overlap_test_world();
 
-    spawn_overlap_entity(
-        &mut world,
-        level,
-        Position::new(0, 0),
-        "test:solid",
-    );
+    spawn_overlap_entity(&mut world, level, Position::new(0, 0), "test:solid");
 
     let foreign_entity = spawn_overlap_entity(
         &mut foreign_world,
@@ -211,19 +160,9 @@ fn relocation_rejects_foreign_entity_atomically() {
 fn relocation_rejects_removed_entity_atomically() {
     let (mut world, level, _) = overlap_test_world();
 
-    let removed = spawn_overlap_entity(
-        &mut world,
-        level,
-        Position::new(0, 0),
-        "test:solid",
-    );
+    let removed = spawn_overlap_entity(&mut world, level, Position::new(0, 0), "test:solid");
 
-    spawn_overlap_entity(
-        &mut world,
-        level,
-        Position::new(1, 0),
-        "test:solid",
-    );
+    spawn_overlap_entity(&mut world, level, Position::new(1, 0), "test:solid");
 
     assert!(world.despawn_entity(removed).is_some());
 
@@ -239,5 +178,3 @@ fn relocation_rejects_removed_entity_atomically() {
             if id == removed
     ));
 }
-
-

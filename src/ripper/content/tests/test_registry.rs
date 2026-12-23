@@ -118,6 +118,7 @@ fn a_registry_keeps_terrains_and_entities_apart() {
         terrains: vec![terrain("base:wall")],
         entities: vec![entity("base:goblin"), entity("base:tree")],
         sounds: vec![click(), beep()],
+        events: vec![],
     });
 
     assert_eq!(registry.table::<TerrainDef>().len(), 1);

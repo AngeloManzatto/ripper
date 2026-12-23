@@ -66,6 +66,7 @@ pub fn check_counts(defs: &RegistryDefs, root: &Path, errors: &mut Vec<FileError
         ("terrain", defs.terrains.len()),
         ("entity", defs.entities.len()),
         ("sound", defs.sounds.len()),
+        ("event", defs.events.len()),
     ];
 
     for (kind, count) in counts {

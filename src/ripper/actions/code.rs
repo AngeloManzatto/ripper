@@ -12,16 +12,7 @@
 ///
 /// Does not indicate whether an action is available,
 /// valid or executable in the current simulation state.
-#[derive(
-    Debug,
-    Clone,
-    Copy,
-    PartialEq,
-    Eq,
-    PartialOrd,
-    Ord,
-    Hash,
-)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ActionCode {
     value: u8,
 }

@@ -2,28 +2,21 @@
 // Libraries
 //-----------------------------------------------------
 
+pub mod binding;
+pub mod buffer;
 pub mod code;
 pub mod intention;
 pub mod request;
-pub mod binding;
-pub mod vocabulary;
 pub mod resolution;
-pub mod buffer;
+pub mod vocabulary;
 
+pub use binding::ActionBinding;
+pub use buffer::ActionRequestBuffer;
 pub use code::ActionCode;
 pub use intention::ActionIntent;
 pub use request::ActionRequest;
-pub use binding::ActionBinding;
-pub use vocabulary::{
-    ActionVocabulary,
-    ActionVocabularyError,
-};
-pub use resolution::{
-    resolve_action,
-    ResolvedAction,
-    ActionResolutionError,
-};
-pub use buffer::ActionRequestBuffer;
+pub use resolution::{ActionResolutionError, ResolvedAction, resolve_action};
+pub use vocabulary::{ActionVocabulary, ActionVocabularyError};
 
 //-----------------------------------------------------
 // Tests

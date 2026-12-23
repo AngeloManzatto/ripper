@@ -30,10 +30,7 @@ pub struct ActionRequest {
 impl ActionRequest {
     /// Creates an action request associated with
     /// the supplied runtime entity.
-    pub const fn new(
-        actor: EntityId,
-        code: ActionCode,
-    ) -> Self {
+    pub const fn new(actor: EntityId, code: ActionCode) -> Self {
         Self { actor, code }
     }
 

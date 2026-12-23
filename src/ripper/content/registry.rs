@@ -3,6 +3,7 @@
 //-----------------------------------------------------
 
 use super::defs::entity::EntityDef;
+use super::defs::event::EventDef;
 use super::defs::sound::SoundDef;
 use super::defs::terrain::TerrainDef;
 
@@ -25,6 +26,10 @@ pub trait Registered: Named + Sized {
     fn table_in(registry: &Registry) -> &Table<Self>;
 }
 
+//-----------------------------------------------------
+// TerrainDef Registered
+//-----------------------------------------------------
+
 impl Registered for TerrainDef {
     const NAME: &'static str = "terrain";
 
@@ -32,6 +37,10 @@ impl Registered for TerrainDef {
         &registry.terrains
     }
 }
+
+//-----------------------------------------------------
+// EntityDef Registered
+//-----------------------------------------------------
 
 impl Registered for EntityDef {
     const NAME: &'static str = "entity";
@@ -41,11 +50,27 @@ impl Registered for EntityDef {
     }
 }
 
+//-----------------------------------------------------
+// SoundDef Registered
+//-----------------------------------------------------
+
 impl Registered for SoundDef {
     const NAME: &'static str = "sound";
 
     fn table_in(registry: &Registry) -> &Table<SoundDef> {
         &registry.sounds
+    }
+}
+
+//-----------------------------------------------------
+// EventDef Registered
+//-----------------------------------------------------
+
+impl Registered for EventDef {
+    const NAME: &'static str = "event";
+
+    fn table_in(registry: &Registry) -> &Table<Self> {
+        &registry.events
     }
 }
 
@@ -60,6 +85,7 @@ pub struct RegistryDefs {
     pub terrains: Vec<TerrainDef>,
     pub entities: Vec<EntityDef>,
     pub sounds: Vec<SoundDef>,
+    pub events: Vec<EventDef>,
 }
 
 //-----------------------------------------------------
@@ -75,6 +101,7 @@ pub struct Registry {
     terrains: Table<TerrainDef>,
     entities: Table<EntityDef>,
     sounds: Table<SoundDef>,
+    events: Table<EventDef>,
 }
 
 impl Registry {
@@ -88,6 +115,7 @@ impl Registry {
             terrains: build_table(defs.terrains),
             entities: build_table(defs.entities),
             sounds: build_table(defs.sounds),
+            events: build_table(defs.events),
         }
     }
 

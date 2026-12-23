@@ -13,10 +13,10 @@ use crate::ripper::content::defs::entity::EntityDef;
 use crate::ripper::content::sprite::SpriteCell;
 
 use crate::ripper::content::{Registry, RegistryDefs};
-use crate::ripper::world::ids::{EntityId, LevelId};
-use crate::ripper::world::world::World;
-use crate::ripper::world::level::Level;
 use crate::ripper::world::components::location::Location;
+use crate::ripper::world::ids::{EntityId, LevelId};
+use crate::ripper::world::level::Level;
+use crate::ripper::world::world::World;
 
 //-----------------------------------------------------
 // Test helpers

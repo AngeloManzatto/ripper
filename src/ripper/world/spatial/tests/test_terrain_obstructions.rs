@@ -10,9 +10,7 @@ use crate::ripper::test_support::base_registry;
 use crate::ripper::world::level::Level;
 
 use crate::ripper::world::spatial::collision::{
-    terrain_obstructions,
-    TerrainObstruction,
-    TerrainCollisionError,
+    TerrainCollisionError, TerrainObstruction, terrain_obstructions,
 };
 
 //-----------------------------------------------------
@@ -20,11 +18,7 @@ use crate::ripper::world::spatial::collision::{
 //-----------------------------------------------------
 
 fn obstruction_test_level() -> Level {
-    Level::from_layout(
-        ".#..\n.##.\n....",
-        Arc::new(base_registry()),
-    )
-    .unwrap()
+    Level::from_layout(".#..\n.##.\n....", Arc::new(base_registry())).unwrap()
 }
 
 //-----------------------------------------------------
@@ -41,19 +35,9 @@ fn enumerates_all_terrain_obstructions() {
 
     let wall_id = *level.terrain().get(a).unwrap();
 
-    let candidate = [
-        Position::new(0, 0),
-        a,
-        b,
-        c,
-        Position::new(2, 0),
-    ];
+    let candidate = [Position::new(0, 0), a, b, c, Position::new(2, 0)];
 
-    let obstructions = terrain_obstructions(
-        &candidate,
-        &level,
-    )
-    .unwrap();
+    let obstructions = terrain_obstructions(&candidate, &level).unwrap();
 
     assert_eq!(
         obstructions,
@@ -84,22 +68,14 @@ fn walkable_terrain_produces_no_obstructions() {
         Position::new(2, 3),
     ];
 
-    assert!(
-        terrain_obstructions(&candidate, &level)
-            .unwrap()
-            .is_empty()
-    );
+    assert!(terrain_obstructions(&candidate, &level).unwrap().is_empty());
 }
 
 #[test]
 fn empty_footprint_produces_no_obstructions() {
     let level = obstruction_test_level();
 
-    assert!(
-        terrain_obstructions(&[], &level)
-            .unwrap()
-            .is_empty()
-    );
+    assert!(terrain_obstructions(&[], &level).unwrap().is_empty());
 }
 
 #[test]
@@ -109,11 +85,7 @@ fn terrain_obstructions_preserve_candidate_order() {
     let a = Position::new(1, 2);
     let b = Position::new(0, 1);
 
-    let obstructions = terrain_obstructions(
-        &[a, b, a],
-        &level,
-    )
-    .unwrap();
+    let obstructions = terrain_obstructions(&[a, b, a], &level).unwrap();
 
     let positions: Vec<Position> = obstructions
         .iter()
@@ -129,10 +101,7 @@ fn invalid_position_returns_error_after_obstruction() {
 
     let invalid = Position::new(0, 4);
 
-    let candidate = [
-        Position::new(0, 1),
-        invalid,
-    ];
+    let candidate = [Position::new(0, 1), invalid];
 
     assert!(matches!(
         terrain_obstructions(&candidate, &level),

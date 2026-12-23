@@ -3,6 +3,8 @@
 //-----------------------------------------------------
 
 pub mod test_entity;
+pub mod test_event;
+pub mod test_event_registry;
 pub mod test_ids;
 pub mod test_registry;
 pub mod test_sound;

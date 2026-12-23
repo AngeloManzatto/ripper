@@ -137,3 +137,17 @@ fn no_two_kinds_share_a_folder_name() {
     }
     assert_eq!(folders.len(), Kind::ALL.len());
 }
+
+#[test]
+fn event_files_are_located_correctly() {
+    use crate::ripper::packs::locate::locate_file_data;
+    use crate::ripper::packs::pack::Kind;
+    use std::path::Path;
+
+    let location = locate_file_data(Path::new("event/mechanisms/activated.json")).unwrap();
+
+    assert_eq!(location.kind, Kind::Event);
+    assert_eq!(location.name, "mechanisms/activated");
+
+    assert_eq!(location.id("base"), "base:mechanisms/activated");
+}

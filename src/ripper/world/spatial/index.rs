@@ -2,27 +2,17 @@
 // Libraries
 //-----------------------------------------------------
 
-use std::collections::{
-    HashSet,
-    HashMap,
-    BTreeSet,
-};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use crate::ripper::core::position::Position;
-use crate::ripper::world::ids::{
-    EntityId,
-    LevelId,
-};
+use crate::ripper::world::ids::{EntityId, LevelId};
 
 use crate::ripper::content::ids::EntityDefId;
 
 use crate::ripper::world::components::location::Location;
 use crate::ripper::world::world::World;
 
-use super::footprint::{
-    solid_cells,
-    FootprintError,
-};
+use super::footprint::{FootprintError, solid_cells};
 
 //-----------------------------------------------------
 // IndexedFootprint
@@ -93,15 +83,9 @@ pub enum SolidIndexBuildError {
 /// membership and terrain constraints.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct SpatialIndex {
-    occupants: HashMap<
-        (LevelId, Position),
-        BTreeSet<EntityId>,
-    >,
+    occupants: HashMap<(LevelId, Position), BTreeSet<EntityId>>,
 
-    footprints: HashMap<
-        EntityId,
-        IndexedFootprint,
-    >,
+    footprints: HashMap<EntityId, IndexedFootprint>,
 }
 
 //-----------------------------------------------------
@@ -121,26 +105,15 @@ impl SpatialIndex {
         self.occupants.len()
     }
 
-    pub fn contains_entity(
-        &self,
-        entity_id: EntityId,
-    ) -> bool {
+    pub fn contains_entity(&self, entity_id: EntityId) -> bool {
         self.footprints.contains_key(&entity_id)
     }
 
     /// Returns the indexed footprint of an entity.
-    pub fn footprint_of(
-        &self,
-        entity_id: EntityId,
-    ) -> Option<(LevelId, &[Position])> {
+    pub fn footprint_of(&self, entity_id: EntityId) -> Option<(LevelId, &[Position])> {
         self.footprints
             .get(&entity_id)
-            .map(|footprint| {
-                (
-                    footprint.level_id,
-                    footprint.cells.as_slice(),
-                )
-            })
+            .map(|footprint| (footprint.level_id, footprint.cells.as_slice()))
     }
 }
 
@@ -165,17 +138,13 @@ impl SpatialIndex {
         cells: &[Position],
     ) -> Result<(), SpatialIndexError> {
         if self.contains_entity(entity_id) {
-            return Err(
-                SpatialIndexError::AlreadyIndexed(entity_id)
-            );
+            return Err(SpatialIndexError::AlreadyIndexed(entity_id));
         }
 
         let mut unique_cells = Vec::new();
 
         for &position in cells {
-            let occupants = self.occupants
-                .entry((level_id, position))
-                .or_default();
+            let occupants = self.occupants.entry((level_id, position)).or_default();
 
             if occupants.insert(entity_id) {
                 unique_cells.push(position);
@@ -209,9 +178,7 @@ impl SpatialIndex {
         self.occupants
             .get(&(level_id, position))
             .into_iter()
-            .flat_map(|entities| {
-                entities.iter().copied()
-            })
+            .flat_map(|entities| entities.iter().copied())
     }
 }
 
@@ -220,20 +187,14 @@ impl SpatialIndex {
 //-----------------------------------------------------
 
 impl SpatialIndex {
-    fn remove_cell_occupant(
-        &mut self,
-        entity_id: EntityId,
-        level_id: LevelId,
-        position: Position,
-    ) {
+    fn remove_cell_occupant(&mut self, entity_id: EntityId, level_id: LevelId, position: Position) {
         let key = (level_id, position);
 
         let remove_cell = {
-            let occupants = self.occupants
+            let occupants = self
+                .occupants
                 .get_mut(&key)
-                .expect(
-                    "indexed footprint cell must exist"
-                );
+                .expect("indexed footprint cell must exist");
 
             assert!(
                 occupants.remove(&entity_id),
@@ -258,22 +219,14 @@ impl SpatialIndex {
     ///
     /// Unknown entities are rejected without modifying
     /// the index.
-    pub fn remove(
-        &mut self,
-        entity_id: EntityId,
-    ) -> Result<(), SpatialIndexError> {
-        let footprint = self.footprints
+    pub fn remove(&mut self, entity_id: EntityId) -> Result<(), SpatialIndexError> {
+        let footprint = self
+            .footprints
             .remove(&entity_id)
-            .ok_or(
-                SpatialIndexError::NotIndexed(entity_id)
-            )?;
+            .ok_or(SpatialIndexError::NotIndexed(entity_id))?;
 
         for position in footprint.cells {
-            self.remove_cell_occupant(
-                entity_id,
-                footprint.level_id,
-                position,
-            );
+            self.remove_cell_occupant(entity_id, footprint.level_id, position);
         }
 
         Ok(())
@@ -302,14 +255,12 @@ impl SpatialIndex {
         level_id: LevelId,
         cells: &[Position],
     ) -> Result<(), SpatialIndexError> {
-        let old = self.footprints
+        let old = self
+            .footprints
             .remove(&entity_id)
-            .ok_or(
-                SpatialIndexError::NotIndexed(entity_id)
-            )?;
+            .ok_or(SpatialIndexError::NotIndexed(entity_id))?;
 
-        let old_positions: HashSet<Position> =
-            old.cells.iter().copied().collect();
+        let old_positions: HashSet<Position> = old.cells.iter().copied().collect();
 
         let mut new_positions = HashSet::new();
         let mut unique_cells = Vec::new();
@@ -324,25 +275,15 @@ impl SpatialIndex {
 
         // Remove cells no longer occupied.
         for &position in &old.cells {
-            if !same_level ||
-                !new_positions.contains(&position)
-            {
-                self.remove_cell_occupant(
-                    entity_id,
-                    old.level_id,
-                    position,
-                );
+            if !same_level || !new_positions.contains(&position) {
+                self.remove_cell_occupant(entity_id, old.level_id, position);
             }
         }
 
         // Insert newly occupied cells.
         for &position in &unique_cells {
-            if !same_level ||
-                !old_positions.contains(&position)
-            {
-                let occupants = self.occupants
-                    .entry((level_id, position))
-                    .or_default();
+            if !same_level || !old_positions.contains(&position) {
+                let occupants = self.occupants.entry((level_id, position)).or_default();
 
                 assert!(
                     occupants.insert(entity_id),
@@ -376,64 +317,40 @@ impl SpatialIndex {
 ///
 /// Does not modify the world or enforce collision
 /// response policies.
-pub fn build_solid_index(
-    world: &World,
-) -> Result<SpatialIndex, SolidIndexBuildError> {
+pub fn build_solid_index(world: &World) -> Result<SpatialIndex, SolidIndexBuildError> {
     let mut index = SpatialIndex::new();
 
-    for (entity_id, location) in
-        world.query::<Location>()
-    {
+    for (entity_id, location) in world.query::<Location>() {
         let level_id = location.level_id();
 
         if world.get_level(level_id).is_none() {
-            return Err(
-                SolidIndexBuildError::UnknownLevel(level_id)
-            );
+            return Err(SolidIndexBuildError::UnknownLevel(level_id));
         }
 
-        let entity = world.get_entity(entity_id)
-            .ok_or(
-                SolidIndexBuildError::UnknownEntity(
-                    entity_id
-                )
-            )?;
+        let entity = world
+            .get_entity(entity_id)
+            .ok_or(SolidIndexBuildError::UnknownEntity(entity_id))?;
 
         let def_id = entity.def_id();
 
-        let definition = world.registry()
+        let definition = world
+            .registry()
             .try_get(def_id)
-            .ok_or(
-                SolidIndexBuildError::UnknownEntityDefinition {
-                    entity_id,
-                    def_id,
-                }
-            )?;
+            .ok_or(SolidIndexBuildError::UnknownEntityDefinition { entity_id, def_id })?;
 
-        let cells = solid_cells(
-            location.position(),
-            definition.collision(),
-        ).map_err(|error| {
-            SolidIndexBuildError::InvalidFootprint {
-                entity_id,
-                error,
-            }
-        })?;
+        let cells = solid_cells(location.position(), definition.collision())
+            .map_err(|error| SolidIndexBuildError::InvalidFootprint { entity_id, error })?;
 
-        index.insert(
-            entity_id,
-            level_id,
-            &cells,
-        ).map_err(SolidIndexBuildError::IndexError)?;
+        index
+            .insert(entity_id, level_id, &cells)
+            .map_err(SolidIndexBuildError::IndexError)?;
     }
 
     if index.entity_count() != world.entity_count() {
-        return Err(
-            SolidIndexBuildError::MissingLocations {
-                expected: world.entity_count(),
-                actual: index.entity_count(),
-            }
-        );
+        return Err(SolidIndexBuildError::MissingLocations {
+            expected: world.entity_count(),
+            actual: index.entity_count(),
+        });
     }
 
     Ok(index)

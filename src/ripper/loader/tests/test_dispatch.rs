@@ -9,7 +9,9 @@ use crate::ripper::content::table::Named;
 use crate::ripper::packs::pack::{DataFile, DataLocation, Kind, Pack, PackManifest};
 
 use super::super::dispatch::build_all;
-use super::fixture::{BEEP, CLICK, EMPTY, GOBLIN, PLAYER, WALL};
+use super::fixture::{BEEP, CLICK, EMPTY, EVENT, GOBLIN, PLAYER, WALL};
+
+use crate::ripper::core::schema::ValueType;
 
 //-----------------------------------------------------
 // Helpers
@@ -235,6 +237,7 @@ fn every_kind_of_one_pack_goes_to_its_own_list() {
             (Kind::Entity, "goblin", GOBLIN),
             (Kind::Sound, "beep", BEEP),
             (Kind::Sound, "click", CLICK),
+            (Kind::Event, "activated", EVENT),
         ],
     )];
     let mut errors = Vec::new();
@@ -247,6 +250,9 @@ fn every_kind_of_one_pack_goes_to_its_own_list() {
 
     let names: Vec<&str> = built.sounds.iter().map(|s| s.name()).collect();
     assert_eq!(names, vec!["base:beep", "base:click"]);
+
+    assert_eq!(built.events.len(), 1);
+    assert_eq!(built.events[0].name(), "base:activated");
 }
 
 #[test]
@@ -284,4 +290,76 @@ fn a_sound_that_breaks_a_rule_is_reported_with_its_file() {
     assert!(errors[0].path.ends_with("loud.json"));
     assert!(errors[0].message.contains("volume"));
     assert!(built.sounds.is_empty());
+}
+
+//-----------------------------------------------------
+// Event Dispatch
+//-----------------------------------------------------
+
+#[test]
+fn event_files_are_built_with_the_id_of_their_pack_and_name() {
+    let root = fresh_temp_dir("ripper_dispatch_event_ids");
+
+    let packs = vec![make_pack(
+        &root,
+        "base",
+        &[(Kind::Event, "activated", EVENT)],
+    )];
+
+    let mut errors = Vec::new();
+
+    let built = build_all(&packs, &mut errors);
+
+    assert!(errors.is_empty());
+    assert_eq!(built.events.len(), 1);
+
+    let event = &built.events[0];
+
+    assert_eq!(event.name(), "base:activated");
+
+    assert_eq!(
+        event.schema().field_type("actor"),
+        Some(ValueType::EntityId)
+    );
+
+    assert_eq!(
+        event.schema().field_type("active"),
+        Some(ValueType::Boolean)
+    );
+}
+
+#[test]
+fn a_bad_event_is_reported_and_good_files_are_still_built() {
+    let root = fresh_temp_dir("ripper_dispatch_bad_event");
+
+    let invalid = r#"
+    {
+        "fields": [
+            {"name": "actor", "type": "entity_id"},
+            {"name": "actor", "type": "integer"}
+        ]
+    }
+    "#;
+
+    let packs = vec![make_pack(
+        &root,
+        "base",
+        &[
+            (Kind::Event, "broken", invalid),
+            (Kind::Event, "activated", EVENT),
+            (Kind::Terrain, "wall", WALL),
+        ],
+    )];
+
+    let mut errors = Vec::new();
+
+    let built = build_all(&packs, &mut errors);
+
+    assert_eq!(errors.len(), 1);
+    assert!(errors[0].path.ends_with("broken.json"));
+    assert!(errors[0].message.contains("duplicate schema field"));
+
+    assert_eq!(built.events.len(), 1);
+    assert_eq!(built.events[0].name(), "base:activated");
+    assert_eq!(built.terrains.len(), 1);
 }

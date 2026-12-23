@@ -9,4 +9,5 @@ pub mod test_grid;
 pub mod test_namespace;
 pub mod test_position;
 pub mod test_runtime_id;
+pub mod test_schema;
 pub mod test_store;

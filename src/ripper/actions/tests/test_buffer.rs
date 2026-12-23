@@ -2,11 +2,7 @@
 // Libraries
 //-----------------------------------------------------
 
-use crate::ripper::actions::{
-    ActionCode,
-    ActionRequest,
-    ActionRequestBuffer,
-};
+use crate::ripper::actions::{ActionCode, ActionRequest, ActionRequestBuffer};
 
 use crate::ripper::core::namespace::NamespaceAuthority;
 use crate::ripper::world::ids::EntityId;
@@ -18,10 +14,7 @@ use crate::ripper::world::ids::EntityId;
 fn test_actor() -> EntityId {
     let mut authority = NamespaceAuthority::new();
 
-    let namespace = authority
-        .allocate()
-        .unwrap()
-        .id();
+    let namespace = authority.allocate().unwrap().id();
 
     EntityId::new(namespace, 0)
 }
@@ -47,20 +40,11 @@ fn action_buffer_preserves_submission_order() {
     let actor_a = test_actor();
     let actor_b = test_actor();
 
-    let first = ActionRequest::new(
-        actor_a,
-        ActionCode::new(255),
-    );
+    let first = ActionRequest::new(actor_a, ActionCode::new(255));
 
-    let second = ActionRequest::new(
-        actor_b,
-        ActionCode::new(0),
-    );
+    let second = ActionRequest::new(actor_b, ActionCode::new(0));
 
-    let third = ActionRequest::new(
-        actor_a,
-        ActionCode::new(7),
-    );
+    let third = ActionRequest::new(actor_a, ActionCode::new(7));
 
     buffer.push(first);
     buffer.push(second);
@@ -68,20 +52,14 @@ fn action_buffer_preserves_submission_order() {
 
     assert_eq!(buffer.len(), 3);
 
-    assert_eq!(
-        buffer.as_slice(),
-        &[first, second, third]
-    );
+    assert_eq!(buffer.as_slice(), &[first, second, third]);
 }
 
 #[test]
 fn action_buffer_preserves_duplicate_requests() {
     let mut buffer = ActionRequestBuffer::new();
 
-    let request = ActionRequest::new(
-        test_actor(),
-        ActionCode::new(4),
-    );
+    let request = ActionRequest::new(test_actor(), ActionCode::new(4));
 
     buffer.push(request);
     buffer.push(request);
@@ -89,10 +67,7 @@ fn action_buffer_preserves_duplicate_requests() {
 
     assert_eq!(buffer.len(), 3);
 
-    assert_eq!(
-        buffer.as_slice(),
-        &[request, request, request]
-    );
+    assert_eq!(buffer.as_slice(), &[request, request, request]);
 }
 
 #[test]
@@ -101,15 +76,9 @@ fn action_buffer_extracts_complete_batch() {
 
     let actor = test_actor();
 
-    let first = ActionRequest::new(
-        actor,
-        ActionCode::new(1),
-    );
+    let first = ActionRequest::new(actor, ActionCode::new(1));
 
-    let second = ActionRequest::new(
-        actor,
-        ActionCode::new(2),
-    );
+    let second = ActionRequest::new(actor, ActionCode::new(2));
 
     buffer.push(first);
     buffer.push(second);
@@ -128,15 +97,9 @@ fn extracted_action_batches_remain_independent() {
 
     let actor = test_actor();
 
-    let first = ActionRequest::new(
-        actor,
-        ActionCode::new(3),
-    );
+    let first = ActionRequest::new(actor, ActionCode::new(3));
 
-    let second = ActionRequest::new(
-        actor,
-        ActionCode::new(7),
-    );
+    let second = ActionRequest::new(actor, ActionCode::new(7));
 
     buffer.push(first);
 
@@ -151,4 +114,3 @@ fn extracted_action_batches_remain_independent() {
 
     assert!(buffer.is_empty());
 }
-

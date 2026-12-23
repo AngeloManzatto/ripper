@@ -2,8 +2,8 @@
 // Libraries
 //-----------------------------------------------------
 
-use std::collections::HashSet;
 use std::collections::BTreeMap;
+use std::collections::HashSet;
 
 use super::index::SpatialIndex;
 use crate::ripper::content::ids::{EntityDefId, TerrainDefId};
@@ -222,29 +222,23 @@ pub fn indexed_entity_overlaps(
     candidate: &[Position],
     exclude: Option<EntityId>,
 ) -> Vec<EntityOverlap> {
-    let mut overlaps: BTreeMap<EntityId, Position> =
-        BTreeMap::new();
+    let mut overlaps: BTreeMap<EntityId, Position> = BTreeMap::new();
 
     for &position in candidate {
-        for entity_id in index.entities_at(
-            level_id,
-            position,
-        ) {
+        for entity_id in index.entities_at(level_id, position) {
             if exclude == Some(entity_id) {
                 continue;
             }
 
-            overlaps.entry(entity_id)
-                .or_insert(position);
+            overlaps.entry(entity_id).or_insert(position);
         }
     }
 
-    overlaps.into_iter()
-        .map(|(entity_id, position)| {
-            EntityOverlap {
-                entity_id,
-                position,
-            }
+    overlaps
+        .into_iter()
+        .map(|(entity_id, position)| EntityOverlap {
+            entity_id,
+            position,
         })
         .collect()
 }
@@ -270,20 +264,11 @@ pub fn terrain_obstructions(
     let mut obstructions = Vec::new();
 
     for &position in cells {
-        match validate_terrain_collision(
-            &[position],
-            level,
-        ) {
+        match validate_terrain_collision(&[position], level) {
             Ok(()) => {}
 
-            Err(TerrainCollisionError::BlockedTerrain {
-                position,
-                def_id,
-            }) => {
-                obstructions.push(TerrainObstruction {
-                    position,
-                    def_id,
-                });
+            Err(TerrainCollisionError::BlockedTerrain { position, def_id }) => {
+                obstructions.push(TerrainObstruction { position, def_id });
             }
 
             Err(error) => return Err(error),

@@ -6,11 +6,7 @@ use crate::ripper::world::components::location::Location;
 use crate::ripper::world::ids::EntityId;
 use crate::ripper::world::world::World;
 
-use super::placement::{
-    assess_placement,
-    PlacementAssessment,
-    PlacementAssessmentError,
-};
+use super::placement::{PlacementAssessment, PlacementAssessmentError, assess_placement};
 
 use crate::ripper::core::position::Offset;
 
@@ -51,10 +47,7 @@ pub enum MovementAssessmentError {
 
     /// Applying an offset produces a position that cannot
     /// be represented by the coordinate system.
-    UnrepresentableDestination {
-        origin: Location,
-        offset: Offset,
-    },
+    UnrepresentableDestination { origin: Location, offset: Offset },
 }
 
 //-----------------------------------------------------
@@ -66,31 +59,21 @@ pub enum MovementAssessmentError {
 fn assess_movement_with_destination(
     world: &World,
     entity_id: EntityId,
-    resolve_destination: impl FnOnce(Location)
-        -> Result<Location, MovementAssessmentError>,
+    resolve_destination: impl FnOnce(Location) -> Result<Location, MovementAssessmentError>,
 ) -> Result<MovementAssessment, MovementAssessmentError> {
     let entity = world
         .get_entity(entity_id)
-        .ok_or(
-            MovementAssessmentError::UnknownEntity(entity_id)
-        )?;
+        .ok_or(MovementAssessmentError::UnknownEntity(entity_id))?;
 
     let origin = world
         .get_component::<Location>(entity_id)
         .copied()
-        .ok_or(
-            MovementAssessmentError::MissingLocation(entity_id)
-        )?;
+        .ok_or(MovementAssessmentError::MissingLocation(entity_id))?;
 
     let destination = resolve_destination(origin)?;
 
-    let assessment = assess_placement(
-        world,
-        entity.def_id(),
-        destination,
-        Some(entity_id),
-    )
-    .map_err(MovementAssessmentError::InvalidDestination)?;
+    let assessment = assess_placement(world, entity.def_id(), destination, Some(entity_id))
+        .map_err(MovementAssessmentError::InvalidDestination)?;
 
     Ok(MovementAssessment {
         entity_id,
@@ -113,11 +96,7 @@ pub fn assess_movement(
     entity_id: EntityId,
     destination: Location,
 ) -> Result<MovementAssessment, MovementAssessmentError> {
-    assess_movement_with_destination(
-        world,
-        entity_id,
-        |_| Ok(destination),
-    )
+    assess_movement_with_destination(world, entity_id, |_| Ok(destination))
 }
 
 //-----------------------------------------------------
@@ -137,23 +116,12 @@ pub fn assess_relative_movement(
     entity_id: EntityId,
     offset: Offset,
 ) -> Result<MovementAssessment, MovementAssessmentError> {
-    assess_movement_with_destination(
-        world,
-        entity_id,
-        |origin| {
-            let position = origin.position()
-                .offset(offset)
-                .ok_or(
-                    MovementAssessmentError::UnrepresentableDestination {
-                        origin,
-                        offset,
-                    }
-                )?;
+    assess_movement_with_destination(world, entity_id, |origin| {
+        let position = origin
+            .position()
+            .offset(offset)
+            .ok_or(MovementAssessmentError::UnrepresentableDestination { origin, offset })?;
 
-            Ok(Location::new(
-                origin.level_id(),
-                position,
-            ))
-        },
-    )
+        Ok(Location::new(origin.level_id(), position))
+    })
 }

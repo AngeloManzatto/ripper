@@ -2,23 +2,16 @@
 // Libraries
 //-----------------------------------------------------
 
-use crate::ripper::core::position::{Position, Offset};
+use crate::ripper::core::position::{Offset, Position};
 
 use crate::ripper::world::components::location::Location;
 use crate::ripper::world::world::PlacementError;
 
-use crate::ripper::world::spatial::movement::{
-    assess_relative_movement,
-    MovementAssessmentError,
-};
+use crate::ripper::world::spatial::movement::{MovementAssessmentError, assess_relative_movement};
 
-use crate::ripper::world::spatial::placement::
-    PlacementAssessmentError;
+use crate::ripper::world::spatial::placement::PlacementAssessmentError;
 
-use super::fixture::{
-    overlap_test_world,
-    spawn_overlap_entity,
-};
+use super::fixture::{overlap_test_world, spawn_overlap_entity};
 
 //-----------------------------------------------------
 // Tests
@@ -30,24 +23,11 @@ fn relative_movement_resolves_destination() {
 
     let origin = Position::new(1, 1);
 
-    let entity = spawn_overlap_entity(
-        &mut world,
-        level,
-        origin,
-        "test:solid",
-    );
+    let entity = spawn_overlap_entity(&mut world, level, origin, "test:solid");
 
-    let assessment = assess_relative_movement(
-        &world,
-        entity,
-        Offset::new(-1, 1),
-    )
-    .unwrap();
+    let assessment = assess_relative_movement(&world, entity, Offset::new(-1, 1)).unwrap();
 
-    assert_eq!(
-        assessment.origin,
-        Location::new(level, origin)
-    );
+    assert_eq!(assessment.origin, Location::new(level, origin));
 
     assert_eq!(
         assessment.destination.location,
@@ -56,10 +36,7 @@ fn relative_movement_resolves_destination() {
 
     assert_eq!(
         assessment.destination.solid_cells,
-        vec![
-            Position::new(0, 2),
-            Position::new(0, 3),
-        ]
+        vec![Position::new(0, 2), Position::new(0, 3),]
     );
 
     assert_eq!(
@@ -74,28 +51,13 @@ fn relative_movement_accepts_zero_offset() {
 
     let origin = Position::new(0, 0);
 
-    let entity = spawn_overlap_entity(
-        &mut world,
-        level,
-        origin,
-        "test:solid",
-    );
+    let entity = spawn_overlap_entity(&mut world, level, origin, "test:solid");
 
-    let assessment = assess_relative_movement(
-        &world,
-        entity,
-        Offset::new(0, 0),
-    )
-    .unwrap();
+    let assessment = assess_relative_movement(&world, entity, Offset::new(0, 0)).unwrap();
 
-    assert_eq!(
-        assessment.origin,
-        assessment.destination.location
-    );
+    assert_eq!(assessment.origin, assessment.destination.location);
 
-    assert!(
-        assessment.destination.entity_overlaps.is_empty()
-    );
+    assert!(assessment.destination.entity_overlaps.is_empty());
 }
 
 #[test]
@@ -104,20 +66,11 @@ fn relative_movement_rejects_negative_coordinates() {
 
     let origin = Position::new(0, 0);
 
-    let entity = spawn_overlap_entity(
-        &mut world,
-        level,
-        origin,
-        "test:solid",
-    );
+    let entity = spawn_overlap_entity(&mut world, level, origin, "test:solid");
 
     let offset = Offset::new(-1, 0);
 
-    let result = assess_relative_movement(
-        &world,
-        entity,
-        offset,
-    );
+    let result = assess_relative_movement(&world, entity, offset);
 
     assert!(matches!(
         result,
@@ -135,18 +88,9 @@ fn relative_movement_rejects_negative_coordinates() {
 fn relative_movement_rejects_out_of_bounds_anchor() {
     let (mut world, level, _) = overlap_test_world();
 
-    let entity = spawn_overlap_entity(
-        &mut world,
-        level,
-        Position::new(0, 0),
-        "test:solid",
-    );
+    let entity = spawn_overlap_entity(&mut world, level, Position::new(0, 0), "test:solid");
 
-    let result = assess_relative_movement(
-        &world,
-        entity,
-        Offset::new(0, 4),
-    );
+    let result = assess_relative_movement(&world, entity, Offset::new(0, 4));
 
     assert!(matches!(
         result,
@@ -168,18 +112,9 @@ fn relative_movement_rejects_out_of_bounds_anchor() {
 fn relative_movement_rejects_out_of_bounds_footprint() {
     let (mut world, level, _) = overlap_test_world();
 
-    let entity = spawn_overlap_entity(
-        &mut world,
-        level,
-        Position::new(0, 2),
-        "test:solid",
-    );
+    let entity = spawn_overlap_entity(&mut world, level, Position::new(0, 2), "test:solid");
 
-    let result = assess_relative_movement(
-        &world,
-        entity,
-        Offset::new(0, 1),
-    );
+    let result = assess_relative_movement(&world, entity, Offset::new(0, 1));
 
     assert!(matches!(
         result,
@@ -201,20 +136,11 @@ fn relative_movement_rejects_out_of_bounds_footprint() {
 fn relative_movement_rejects_removed_entity() {
     let (mut world, level, _) = overlap_test_world();
 
-    let entity = spawn_overlap_entity(
-        &mut world,
-        level,
-        Position::new(0, 0),
-        "test:solid",
-    );
+    let entity = spawn_overlap_entity(&mut world, level, Position::new(0, 0), "test:solid");
 
     assert!(world.despawn_entity(entity).is_some());
 
-    let result = assess_relative_movement(
-        &world,
-        entity,
-        Offset::new(0, 1),
-    );
+    let result = assess_relative_movement(&world, entity, Offset::new(0, 1));
 
     assert!(matches!(
         result,

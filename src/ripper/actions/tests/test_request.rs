@@ -2,13 +2,9 @@
 // Libraries
 //-----------------------------------------------------
 
-use crate::ripper::actions::{
-    ActionCode,
-    ActionRequest,
-};
+use crate::ripper::actions::{ActionCode, ActionRequest};
 
-use crate::ripper::core::namespace::
-    NamespaceAuthority;
+use crate::ripper::core::namespace::NamespaceAuthority;
 
 use crate::ripper::world::ids::EntityId;
 
@@ -19,10 +15,7 @@ use crate::ripper::world::ids::EntityId;
 fn test_actor() -> EntityId {
     let mut authority = NamespaceAuthority::new();
 
-    let namespace = authority
-        .allocate()
-        .unwrap()
-        .id();
+    let namespace = authority.allocate().unwrap().id();
 
     EntityId::new(namespace, 0)
 }
@@ -41,20 +34,14 @@ fn action_request_preserves_actor_and_code() {
     assert_eq!(request.actor(), actor);
     assert_eq!(request.code(), code);
 
-    assert_eq!(
-        request,
-        ActionRequest::new(actor, code)
-    );
+    assert_eq!(request, ActionRequest::new(actor, code));
 }
 
 #[test]
 fn requests_from_different_actors_are_distinct() {
     let actor_a = test_actor();
 
-    let actor_b = EntityId::new(
-        actor_a.namespace(),
-        1,
-    );
+    let actor_b = EntityId::new(actor_a.namespace(), 1);
 
     let code = ActionCode::new(7);
 
@@ -68,15 +55,9 @@ fn requests_from_different_actors_are_distinct() {
 fn requests_with_different_codes_are_distinct() {
     let actor = test_actor();
 
-    let first = ActionRequest::new(
-        actor,
-        ActionCode::new(1),
-    );
+    let first = ActionRequest::new(actor, ActionCode::new(1));
 
-    let second = ActionRequest::new(
-        actor,
-        ActionCode::new(2),
-    );
+    let second = ActionRequest::new(actor, ActionCode::new(2));
 
     assert_ne!(first, second);
 }

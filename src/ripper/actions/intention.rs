@@ -28,7 +28,5 @@ pub enum ActionIntent {
     ///
     /// Does not imply that the displacement is permitted
     /// or that intermediate positions are traversable.
-    Move {
-        offset: Offset,
-    },
+    Move { offset: Offset },
 }

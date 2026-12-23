@@ -4,11 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use super::{
-    ActionBinding,
-    ActionCode,
-    ActionIntent,
-};
+use super::{ActionBinding, ActionCode, ActionIntent};
 
 //-----------------------------------------------------
 // ActionVocabularyError
@@ -61,15 +57,11 @@ impl ActionVocabulary {
             let intent = binding.intent();
 
             if entries.insert(code, intent).is_some() {
-                return Err(
-                    ActionVocabularyError::DuplicateCode(code)
-                );
+                return Err(ActionVocabularyError::DuplicateCode(code));
             }
         }
 
-        Ok(Self {
-            bindings: entries,
-        })
+        Ok(Self { bindings: entries })
     }
 }
 
@@ -92,22 +84,15 @@ impl ActionVocabulary {
     /// intention.
     ///
     /// Returns None if the code is not bound.
-    pub fn resolve(
-        &self,
-        code: ActionCode,
-    ) -> Option<ActionIntent> {
+    pub fn resolve(&self, code: ActionCode) -> Option<ActionIntent> {
         self.bindings.get(&code).copied()
     }
 
     /// Iterates over bindings in ascending numerical
     /// action code order.
-    pub fn iter(
-        &self,
-    ) -> impl Iterator<Item = ActionBinding> + '_ {
+    pub fn iter(&self) -> impl Iterator<Item = ActionBinding> + '_ {
         self.bindings
             .iter()
-            .map(|(&code, &intent)| {
-                ActionBinding::new(code, intent)
-            })
+            .map(|(&code, &intent)| ActionBinding::new(code, intent))
     }
 }

@@ -2,11 +2,7 @@
 // Libraries
 //-----------------------------------------------------
 
-use crate::ripper::actions::{
-    ActionBinding,
-    ActionCode,
-    ActionIntent,
-};
+use crate::ripper::actions::{ActionBinding, ActionCode, ActionIntent};
 
 use crate::ripper::core::position::Offset;
 
@@ -34,10 +30,7 @@ fn action_zero_can_represent_movement() {
         offset: Offset::new(0, 1),
     };
 
-    let binding = ActionBinding::new(
-        ActionCode::new(0),
-        intent,
-    );
+    let binding = ActionBinding::new(ActionCode::new(0), intent);
 
     assert_eq!(binding.intent(), intent);
     assert_ne!(binding.intent(), ActionIntent::Wait);
@@ -47,10 +40,7 @@ fn action_zero_can_represent_movement() {
 fn same_code_can_have_different_bindings() {
     let code = ActionCode::new(7);
 
-    let first = ActionBinding::new(
-        code,
-        ActionIntent::Wait,
-    );
+    let first = ActionBinding::new(code, ActionIntent::Wait);
 
     let second = ActionBinding::new(
         code,
@@ -70,15 +60,9 @@ fn different_codes_can_share_an_intention() {
         offset: Offset::new(0, -1),
     };
 
-    let first = ActionBinding::new(
-        ActionCode::new(10),
-        intent,
-    );
+    let first = ActionBinding::new(ActionCode::new(10), intent);
 
-    let second = ActionBinding::new(
-        ActionCode::new(20),
-        intent,
-    );
+    let second = ActionBinding::new(ActionCode::new(20), intent);
 
     assert_ne!(first.code(), second.code());
     assert_eq!(first.intent(), second.intent());

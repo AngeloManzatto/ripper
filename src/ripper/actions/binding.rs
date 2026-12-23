@@ -2,10 +2,7 @@
 // Libraries
 //-----------------------------------------------------
 
-use super::{
-    ActionCode,
-    ActionIntent,
-};
+use super::{ActionCode, ActionIntent};
 
 //-----------------------------------------------------
 // ActionBinding
@@ -32,10 +29,7 @@ pub struct ActionBinding {
 impl ActionBinding {
     /// Creates an association between an action code
     /// and its intended meaning.
-    pub const fn new(
-        code: ActionCode,
-        intent: ActionIntent,
-    ) -> Self {
+    pub const fn new(code: ActionCode, intent: ActionIntent) -> Self {
         Self { code, intent }
     }
 

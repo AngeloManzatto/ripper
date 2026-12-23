@@ -26,6 +26,16 @@ pub const SNOW: &str = r##"{
         "transparent":true
     }"##;
 
+pub const EVENT: &str = r#"
+{
+    "format_version": 1,
+    "fields": [
+        {"name": "actor", "type": "entity_id"},
+        {"name": "active", "type": "boolean"}
+    ]
+}
+"#;
+
 //-----------------------------------------------------
 // JSON files: sound
 //-----------------------------------------------------

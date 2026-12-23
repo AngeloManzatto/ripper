@@ -8,19 +8,13 @@ use crate::ripper::core::position::Position;
 use crate::ripper::world::components::location::Location;
 use crate::ripper::world::world::{PlacementError, World};
 
-use super::footprint::{
-    solid_cells,
-    validate_footprint_bounds,
-};
+use super::footprint::{solid_cells, validate_footprint_bounds};
 
 use crate::ripper::world::ids::EntityId;
 
 use super::collision::{
+    EntityOverlap, EntityOverlapError, TerrainCollisionError, TerrainObstruction,
     terrain_obstructions,
-    TerrainObstruction,
-    TerrainCollisionError,
-    EntityOverlap,
-    EntityOverlapError,
 };
 
 //-----------------------------------------------------
@@ -84,9 +78,7 @@ pub fn resolve_placement_footprint(
     let definition = world
         .registry()
         .try_get(def_id)
-        .ok_or(
-            PlacementError::UnknownEntityDefinition(def_id)
-        )?;
+        .ok_or(PlacementError::UnknownEntityDefinition(def_id))?;
 
     world.validate_location(location)?;
 
@@ -94,19 +86,15 @@ pub fn resolve_placement_footprint(
 
     let level = world.validate_placement_level(level_id)?;
 
-    let cells = solid_cells(
-        location.position(),
-        definition.collision(),
-    )
-    .map_err(PlacementError::InvalidFootprint)?;
+    let cells = solid_cells(location.position(), definition.collision())
+        .map_err(PlacementError::InvalidFootprint)?;
 
-    validate_footprint_bounds(&cells, level.terrain())
-        .map_err(|error| {
-            PlacementError::FootprintOutOfBounds {
-                level_id,
-                position: error.position,
-            }
-        })?;
+    validate_footprint_bounds(&cells, level.terrain()).map_err(|error| {
+        PlacementError::FootprintOutOfBounds {
+            level_id,
+            position: error.position,
+        }
+    })?;
 
     Ok(cells)
 }
@@ -133,29 +121,18 @@ pub fn assess_placement(
     location: Location,
     exclude: Option<EntityId>,
 ) -> Result<PlacementAssessment, PlacementAssessmentError> {
-    let solid_cells = resolve_placement_footprint(
-        world,
-        def_id,
-        location,
-    )
-    .map_err(PlacementAssessmentError::InvalidPlacement)?;
+    let solid_cells = resolve_placement_footprint(world, def_id, location)
+        .map_err(PlacementAssessmentError::InvalidPlacement)?;
 
     let level = world
         .validate_placement_level(location.level_id())
         .map_err(PlacementAssessmentError::InvalidPlacement)?;
 
-    let terrain_obstructions = terrain_obstructions(
-        &solid_cells,
-        level,
-    )
-    .map_err(PlacementAssessmentError::Terrain)?;
+    let terrain_obstructions =
+        terrain_obstructions(&solid_cells, level).map_err(PlacementAssessmentError::Terrain)?;
 
     let entity_overlaps = world
-        .solid_overlaps(
-            location.level_id(),
-            &solid_cells,
-            exclude,
-        )
+        .solid_overlaps(location.level_id(), &solid_cells, exclude)
         .map_err(PlacementAssessmentError::EntityQuery)?;
 
     Ok(PlacementAssessment {

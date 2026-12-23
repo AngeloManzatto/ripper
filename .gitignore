@@ -6,7 +6,7 @@ __pycache__/
 *.pyc
 *$py.class
 
-/target
+target/
 /checkpoint
 
 # =========================
