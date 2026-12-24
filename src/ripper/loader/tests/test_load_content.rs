@@ -6,7 +6,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use super::super::load_registry::load_registry;
-use super::fixture::{BEEP, EMPTY, EVENT, GOBLIN, SNOW, WALL};
+use super::fixture::{BEEP, EMPTY, EVENT, GOBLIN, SNOW, WALL, ACTION};
 
 use crate::ripper::content::defs::entity::EntityDef;
 use crate::ripper::content::defs::terrain::TerrainDef;
@@ -16,6 +16,8 @@ use crate::ripper::content::defs::event::EventDef;
 use crate::ripper::content::defs::sound::SoundDef;
 use crate::ripper::content::ids::EventDefId;
 use crate::ripper::core::schema::ValueType;
+use crate::ripper::content::defs::action::ActionDef;
+use crate::ripper::content::ids::ActionDefId;
 
 //-----------------------------------------------------
 // Helpers
@@ -100,6 +102,7 @@ fn an_empty_root_gives_an_empty_registry() {
     assert!(registry.table::<EntityDef>().is_empty());
     assert!(registry.table::<SoundDef>().is_empty());
     assert!(registry.table::<EventDef>().is_empty());
+    assert!(registry.table::<ActionDef>().is_empty());
 }
 
 //-----------------------------------------------------
@@ -198,12 +201,12 @@ fn a_loaded_event_preserves_its_payload_schema() {
 
     assert_eq!(
         event.schema().field_type("actor"),
-        Some(ValueType::EntityId)
+        Some(&ValueType::EntityId)
     );
 
     assert_eq!(
         event.schema().field_type("active"),
-        Some(ValueType::Boolean)
+        Some(&ValueType::Boolean)
     );
 }
 
@@ -237,7 +240,7 @@ fn nested_events_from_different_packs_have_distinct_ids() {
 }
 
 #[test]
-fn events_coexist_with_all_other_content_kinds() {
+fn all_content_kinds_coexist_in_registry() {
     let root = fresh_temp_dir("ripper_load_all_content_kinds");
 
     write_pack(
@@ -249,6 +252,7 @@ fn events_coexist_with_all_other_content_kinds() {
             ("entity", "goblin", GOBLIN),
             ("sound", "beep", BEEP),
             ("event", "activated", EVENT),
+            ("action", "transfer", ACTION),
         ],
     );
 
@@ -266,6 +270,13 @@ fn events_coexist_with_all_other_content_kinds() {
     assert!(registry.id_of::<SoundDef>("base:beep").is_some());
 
     assert!(registry.id_of::<EventDef>("base:activated").is_some());
+
+    assert_eq!(registry.table::<ActionDef>().len(), 1);
+
+    assert!(
+        registry.id_of::<ActionDef>("base:transfer").is_some()
+    );
+
 }
 
 //-----------------------------------------------------
@@ -350,5 +361,163 @@ fn errors_from_multiple_invalid_events_are_accumulated() {
         errors
             .iter()
             .any(|error| error.path.ends_with("bad_type.json"))
+    );
+}
+
+//-----------------------------------------------------
+// Action Loading
+//-----------------------------------------------------
+
+#[test]
+fn a_loaded_action_preserves_its_parameter_schema() {
+    let root = fresh_temp_dir("ripper_load_action_schema");
+
+    write_pack(
+        &root,
+        "base",
+        BASE,
+        &[("action", "transfer", ACTION)],
+    );
+
+    let registry = load_registry(&root).unwrap();
+
+    assert_eq!(registry.table::<ActionDef>().len(), 1);
+
+    let id: ActionDefId = registry
+        .id_of("base:transfer")
+        .unwrap();
+
+    let action = registry.get(id);
+
+    assert_eq!(action.schema().len(), 2);
+
+    assert_eq!(
+        action.schema().field_type("target"),
+        Some(&ValueType::EntityId)
+    );
+
+    assert_eq!(
+        action.schema().field_type("amount"),
+        Some(&ValueType::Integer)
+    );
+}
+
+#[test]
+fn nested_actions_from_different_packs_have_distinct_ids() {
+    let root = fresh_temp_dir("ripper_load_nested_actions");
+
+    write_pack(
+        &root,
+        "base",
+        BASE,
+        &[("action/mechanisms", "transfer", ACTION)],
+    );
+
+    write_pack(
+        &root,
+        "ice",
+        ICE,
+        &[("action/mechanisms", "transfer", ACTION)],
+    );
+
+    let registry = load_registry(&root).unwrap();
+
+    assert_eq!(registry.table::<ActionDef>().len(), 2);
+
+    let base_id: ActionDefId = registry
+        .id_of("base:mechanisms/transfer")
+        .unwrap();
+
+    let ice_id: ActionDefId = registry
+        .id_of("ice:mechanisms/transfer")
+        .unwrap();
+
+    assert_ne!(base_id, ice_id);
+}
+
+//-----------------------------------------------------
+// Action Loading Errors
+//-----------------------------------------------------
+
+#[test]
+fn an_invalid_action_prevents_registry_creation() {
+    let root = fresh_temp_dir("ripper_load_invalid_action");
+
+    let invalid = r#"
+    {
+        "fields": [
+            {"name": "target", "type": "entity_id"},
+            {"name": "target", "type": "position"}
+        ]
+    }
+    "#;
+
+    write_pack(
+        &root,
+        "base",
+        BASE,
+        &[
+            ("action", "transfer", ACTION),
+            ("action", "broken", invalid),
+            ("event", "activated", EVENT),
+        ],
+    );
+
+    let errors = load_registry(&root).err().unwrap();
+
+    assert_eq!(errors.len(), 1);
+
+    assert!(errors[0].path.ends_with("broken.json"));
+
+    assert!(
+        errors[0].message.contains("duplicate schema field")
+    );
+}
+
+#[test]
+fn errors_from_multiple_invalid_actions_are_accumulated() {
+    let root = fresh_temp_dir("ripper_load_action_errors");
+
+    let invalid_name = r#"
+    {
+        "fields": [
+            {"name": "invalid name", "type": "boolean"}
+        ]
+    }
+    "#;
+
+    let invalid_type = r#"
+    {
+        "fields": [
+            {"name": "target", "type": "unknown"}
+        ]
+    }
+    "#;
+
+    write_pack(
+        &root,
+        "base",
+        BASE,
+        &[
+            ("action", "bad_name", invalid_name),
+            ("action", "bad_type", invalid_type),
+            ("action", "transfer", ACTION),
+        ],
+    );
+
+    let errors = load_registry(&root).err().unwrap();
+
+    assert_eq!(errors.len(), 2);
+
+    assert!(
+        errors.iter().any(|error|
+            error.path.ends_with("bad_name.json")
+        )
+    );
+
+    assert!(
+        errors.iter().any(|error|
+            error.path.ends_with("bad_type.json")
+        )
     );
 }

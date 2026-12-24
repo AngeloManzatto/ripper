@@ -195,6 +195,7 @@ fn every_kind_at_its_limit_is_fine() {
         entities: entities(MAX_DEFS_PER_KIND),
         sounds: sounds(MAX_DEFS_PER_KIND),
         events: vec![],
+        actions: vec![],
     };
 
     assert!(counted(&defs).is_empty());
@@ -246,6 +247,7 @@ fn every_kind_over_its_limit_is_reported_together() {
         entities: entities(MAX_DEFS_PER_KIND + 1),
         sounds: sounds(MAX_DEFS_PER_KIND + 1),
         events: vec![],
+        actions: vec![]
     };
 
     assert_eq!(counted(&defs).len(), 3);
@@ -299,4 +301,41 @@ fn event_definition_count_limit_is_checked() {
 
     assert_eq!(errors.len(), 1);
     assert!(errors[0].message.contains("event definitions"));
+}
+
+#[test]
+fn action_definition_count_limit_is_checked() {
+    use crate::ripper::content::RegistryDefs;
+    use crate::ripper::content::defs::action::ActionDef;
+    use crate::ripper::content::ids::MAX_DEFS_PER_KIND;
+    use crate::ripper::core::schema::{
+        PayloadSchema, SchemaField,
+    };
+    use crate::ripper::loader::rules::check_counts;
+    use std::path::Path;
+
+    let schema = PayloadSchema::new(
+        Vec::<SchemaField>::new()
+    ).unwrap();
+
+    let action = ActionDef::new(
+        "base:test_action".to_string(),
+        schema,
+    );
+
+    let defs = RegistryDefs {
+        actions: vec![action; MAX_DEFS_PER_KIND + 1],
+        ..Default::default()
+    };
+
+    let mut errors = Vec::new();
+
+    check_counts(
+        &defs,
+        Path::new("packs"),
+        &mut errors,
+    );
+
+    assert_eq!(errors.len(), 1);
+    assert!(errors[0].message.contains("action definitions"));
 }

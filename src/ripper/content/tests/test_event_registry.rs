@@ -49,7 +49,7 @@ fn registry_resolves_event_definitions() {
 
     assert_eq!(
         definition.schema().field_type("entity"),
-        Some(ValueType::EntityId)
+        Some(&ValueType::EntityId)
     );
 
     assert_eq!(registry.get(second).name(), "test:deactivated");

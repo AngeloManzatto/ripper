@@ -12,8 +12,8 @@ use crate::ripper::core::color::Color;
 use crate::ripper::core::error::FileError;
 use crate::ripper::core::position::Position;
 
-use super::super::kinds::entity::build::build_entity;
-use super::fixture::{GOBLIN, PLAYER};
+use super::super::super::super::kinds::entity::build::build_entity;
+use super::super::super::fixture::{GOBLIN, PLAYER};
 
 //-----------------------------------------------------
 // Helpers

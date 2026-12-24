@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 use crate::ripper::core::color::Color;
 use crate::ripper::core::error::FileError;
 
-use super::super::kinds::terrain::build::build_terrain;
-use super::fixture::{EMPTY, WALL};
+use super::super::super::super::kinds::terrain::build::build_terrain;
+use super::super::super::fixture::{EMPTY, WALL};
 
 //-----------------------------------------------------
 // Build terrain

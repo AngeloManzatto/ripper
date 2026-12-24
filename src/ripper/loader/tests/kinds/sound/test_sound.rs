@@ -2,7 +2,7 @@
 // Libraries
 //-----------------------------------------------------
 
-use super::super::kinds::sound::raw::{SoundRaw, WaveRaw};
+use super::super::super::super::kinds::sound::raw::{SoundRaw, WaveRaw};
 
 //-----------------------------------------------------
 // Constants

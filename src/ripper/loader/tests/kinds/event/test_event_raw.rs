@@ -33,18 +33,18 @@ fn event_raw_deserializes_supported_value_types() {
     assert_eq!(raw.description.as_deref(), Some("Test event"));
     assert_eq!(raw.fields.len(), 7);
 
-    let types: Vec<_> = raw.fields.iter().map(|field| field.value_type).collect();
+    let types: Vec<_> = raw.fields.iter().map(|field| &field.value_type).collect();
 
     assert_eq!(
         types,
         vec![
-            ValueTypeRaw::Boolean,
-            ValueTypeRaw::Integer,
-            ValueTypeRaw::Text,
-            ValueTypeRaw::EntityId,
-            ValueTypeRaw::LevelId,
-            ValueTypeRaw::Position,
-            ValueTypeRaw::Location,
+            &ValueTypeRaw::Boolean,
+            &ValueTypeRaw::Integer,
+            &ValueTypeRaw::Text,
+            &ValueTypeRaw::EntityId,
+            &ValueTypeRaw::LevelId,
+            &ValueTypeRaw::Position,
+            &ValueTypeRaw::Location,
         ]
     );
 

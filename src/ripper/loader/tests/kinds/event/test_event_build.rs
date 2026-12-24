@@ -57,17 +57,17 @@ fn event_build_constructs_valid_definition() {
 
     assert_eq!(
         event.schema().field_type("actor"),
-        Some(ValueType::EntityId)
+        Some(&ValueType::EntityId)
     );
 
     assert_eq!(
         event.schema().field_type("location"),
-        Some(ValueType::Location)
+        Some(&ValueType::Location)
     );
 
     assert_eq!(
         event.schema().field_type("active"),
-        Some(ValueType::Boolean)
+        Some(&ValueType::Boolean)
     );
 }
 

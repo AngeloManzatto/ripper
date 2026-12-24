@@ -15,7 +15,7 @@ use crate::ripper::core::schema::{PayloadSchema, SchemaField, ValueType};
 //-----------------------------------------------------
 
 /// Value type declared in an external payload schema.
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Deserialize)]
+#[derive(Debug, Clone, Eq, PartialEq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ValueTypeRaw {
     Boolean,
@@ -25,6 +25,7 @@ pub enum ValueTypeRaw {
     LevelId,
     Position,
     Location,
+    List(Box<ValueTypeRaw>),
 }
 
 //-----------------------------------------------------
@@ -45,8 +46,8 @@ pub struct SchemaFieldRaw {
 // ValueTypeRaw conversion
 //-----------------------------------------------------
 
-impl From<ValueTypeRaw> for ValueType {
-    fn from(raw: ValueTypeRaw) -> Self {
+impl From<&ValueTypeRaw> for ValueType {
+    fn from(raw: &ValueTypeRaw) -> Self {
         match raw {
             ValueTypeRaw::Boolean => Self::Boolean,
             ValueTypeRaw::Integer => Self::Integer,
@@ -55,7 +56,17 @@ impl From<ValueTypeRaw> for ValueType {
             ValueTypeRaw::LevelId => Self::LevelId,
             ValueTypeRaw::Position => Self::Position,
             ValueTypeRaw::Location => Self::Location,
+
+            ValueTypeRaw::List(element) => {
+                Self::list(Self::from(element.as_ref()))
+            }
         }
+    }
+}
+
+impl From<ValueTypeRaw> for ValueType {
+    fn from(raw: ValueTypeRaw) -> Self {
+        Self::from(&raw)
     }
 }
 
@@ -83,7 +94,7 @@ pub fn validate_payload_schema(
             ));
         }
 
-        match SchemaField::new(field.name.as_str(), field.value_type.into()) {
+        match SchemaField::new(field.name.as_str(), (&field.value_type).into()) {
             Ok(validated_field) => {
                 validated.push(validated_field);
             }

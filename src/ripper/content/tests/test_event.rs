@@ -34,12 +34,12 @@ fn event_definition_preserves_payload_schema() {
 
     assert_eq!(
         definition.schema().field_type("mechanism"),
-        Some(ValueType::EntityId)
+        Some(&ValueType::EntityId)
     );
 
     assert_eq!(
         definition.schema().field_type("active"),
-        Some(ValueType::Boolean)
+        Some(&ValueType::Boolean)
     );
 }
 

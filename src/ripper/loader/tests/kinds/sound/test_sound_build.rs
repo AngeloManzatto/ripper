@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use super::super::kinds::sound::build::build_sound;
+use super::super::super::super::kinds::sound::build::build_sound;
 
 use crate::ripper::content::defs::sound::{SoundDef, Wave};
 use crate::ripper::core::error::FileError;

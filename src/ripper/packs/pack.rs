@@ -15,6 +15,7 @@ pub enum Kind {
     Entity,
     Sound,
     Event,
+    Action,
 }
 
 //-----------------------------------------------------
@@ -22,7 +23,13 @@ pub enum Kind {
 //-----------------------------------------------------
 
 impl Kind {
-    pub const ALL: [Kind; 4] = [Kind::Terrain, Kind::Entity, Kind::Sound, Kind::Event];
+    pub const ALL: [Kind; 5] = [
+        Kind::Terrain,
+        Kind::Entity,
+        Kind::Sound,
+        Kind::Event,
+        Kind::Action,
+    ];
 
     /// The folder name that holds this kind's files inside a pack.
     pub fn folder(self) -> &'static str {
@@ -31,6 +38,7 @@ impl Kind {
             Kind::Entity => "entity",
             Kind::Sound => "sound",
             Kind::Event => "event",
+            Kind::Action => "action",
         }
     }
 

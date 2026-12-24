@@ -3,19 +3,17 @@
 //-----------------------------------------------------
 
 use std::collections::BTreeMap;
+use std::collections::btree_map::Entry;
 
 //-----------------------------------------------------
 // ValueType
 //-----------------------------------------------------
 
-/// Describes the expected type of a schema field.
+/// Describes the type of a value declared in a schema.
 ///
-/// Value types describe data requirements rather than
-/// containing actual runtime values.
-///
-/// Shared by data-defined engine structures, including
-/// event payloads and future action parameters.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+/// Lists contain values of a common element type,
+/// which may itself be another list.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ValueType {
     Boolean,
     Integer,
@@ -24,6 +22,26 @@ pub enum ValueType {
     LevelId,
     Position,
     Location,
+    List(Box<ValueType>),
+}
+
+//-----------------------------------------------------
+// ValueType impl
+//-----------------------------------------------------
+
+impl ValueType {
+    /// Creates a list type with the given element type.
+    pub fn list(element_type: ValueType) -> Self {
+        Self::List(Box::new(element_type))
+    }
+
+    /// Returns the element type if this is a list type.
+    pub fn element_type(&self) -> Option<&ValueType> {
+        match self {
+            Self::List(element) => Some(element.as_ref()),
+            _ => None,
+        }
+    }
 }
 
 //-----------------------------------------------------
@@ -78,9 +96,9 @@ impl SchemaField {
         &self.name
     }
 
-    /// Returns the field's expected value type.
-    pub const fn value_type(&self) -> ValueType {
-        self.value_type
+    /// Returns the type declared by this schema field.
+    pub const fn value_type(&self) -> &ValueType {
+        &self.value_type
     }
 }
 
@@ -141,18 +159,32 @@ impl PayloadSchema {
     ///
     /// Rejects duplicate field names regardless of
     /// whether their declared types are identical.
-    pub fn new(fields: impl IntoIterator<Item = SchemaField>) -> Result<Self, PayloadSchemaError> {
-        let mut entries = BTreeMap::new();
+    pub fn new(
+        fields: impl IntoIterator<Item = SchemaField>,
+    ) -> Result<Self, PayloadSchemaError> {
+        let mut validated = BTreeMap::new();
 
         for field in fields {
-            let name = field.name().to_owned();
+            let SchemaField { name, value_type } = field;
 
-            if entries.insert(name.clone(), field.value_type()).is_some() {
-                return Err(PayloadSchemaError::DuplicateField(name));
+            match validated.entry(name) {
+                Entry::Vacant(entry) => {
+                    entry.insert(value_type);
+                }
+
+                Entry::Occupied(entry) => {
+                    return Err(
+                        PayloadSchemaError::DuplicateField(
+                            entry.key().clone()
+                        )
+                    );
+                }
             }
         }
 
-        Ok(Self { fields: entries })
+        Ok(Self {
+            fields: validated,
+        })
     }
 }
 
@@ -171,18 +203,17 @@ impl PayloadSchema {
         self.fields.is_empty()
     }
 
-    /// Returns the declared type of the specified field.
-    ///
-    /// Returns None if the field is not declared.
-    pub fn field_type(&self, name: &str) -> Option<ValueType> {
-        self.fields.get(name).copied()
+    /// Returns the declared type of a named field.
+    pub fn field_type(&self, name: &str) -> Option<&ValueType> {
+        self.fields.get(name)
     }
 
-    /// Iterates over declared fields in ascending
-    /// field-name order.
-    pub fn iter(&self) -> impl Iterator<Item = (&str, ValueType)> + '_ {
+    /// Iterates over field declarations in ascending name order.
+    pub fn iter(
+        &self,
+    ) -> impl Iterator<Item = (&str, &ValueType)> + '_ {
         self.fields
             .iter()
-            .map(|(name, &value_type)| (name.as_str(), value_type))
+            .map(|(name, value_type)| (name.as_str(), value_type))
     }
 }

@@ -9,7 +9,7 @@ use crate::ripper::content::table::Named;
 use crate::ripper::packs::pack::{DataFile, DataLocation, Kind, Pack, PackManifest};
 
 use super::super::dispatch::build_all;
-use super::fixture::{BEEP, CLICK, EMPTY, EVENT, GOBLIN, PLAYER, WALL};
+use super::fixture::{BEEP, CLICK, EMPTY, EVENT, GOBLIN, PLAYER, WALL, ACTION};
 
 use crate::ripper::core::schema::ValueType;
 
@@ -238,6 +238,7 @@ fn every_kind_of_one_pack_goes_to_its_own_list() {
             (Kind::Sound, "beep", BEEP),
             (Kind::Sound, "click", CLICK),
             (Kind::Event, "activated", EVENT),
+            (Kind::Action, "transfer", ACTION),
         ],
     )];
     let mut errors = Vec::new();
@@ -253,6 +254,10 @@ fn every_kind_of_one_pack_goes_to_its_own_list() {
 
     assert_eq!(built.events.len(), 1);
     assert_eq!(built.events[0].name(), "base:activated");
+
+    assert_eq!(built.actions.len(), 1);
+    assert_eq!(built.actions[0].name(), "base:transfer");
+
 }
 
 #[test]
@@ -319,12 +324,12 @@ fn event_files_are_built_with_the_id_of_their_pack_and_name() {
 
     assert_eq!(
         event.schema().field_type("actor"),
-        Some(ValueType::EntityId)
+        Some(&ValueType::EntityId)
     );
 
     assert_eq!(
         event.schema().field_type("active"),
-        Some(ValueType::Boolean)
+        Some(&ValueType::Boolean)
     );
 }
 
@@ -361,5 +366,82 @@ fn a_bad_event_is_reported_and_good_files_are_still_built() {
 
     assert_eq!(built.events.len(), 1);
     assert_eq!(built.events[0].name(), "base:activated");
+    assert_eq!(built.terrains.len(), 1);
+}
+
+//-----------------------------------------------------
+// Action Dispatch
+//-----------------------------------------------------
+
+#[test]
+fn action_files_are_built_with_the_id_of_their_pack_and_name() {
+    let root = fresh_temp_dir("ripper_dispatch_action_ids");
+
+    let packs = vec![make_pack(
+        &root,
+        "base",
+        &[(Kind::Action, "transfer", ACTION)],
+    )];
+
+    let mut errors = Vec::new();
+
+    let built = build_all(&packs, &mut errors);
+
+    assert!(errors.is_empty());
+    assert_eq!(built.actions.len(), 1);
+
+    let action = &built.actions[0];
+
+    assert_eq!(action.name(), "base:transfer");
+
+    assert_eq!(
+        action.schema().field_type("target"),
+        Some(&ValueType::EntityId)
+    );
+
+    assert_eq!(
+        action.schema().field_type("amount"),
+        Some(&ValueType::Integer)
+    );
+}
+
+#[test]
+fn a_bad_action_is_reported_and_good_files_are_still_built() {
+    let root = fresh_temp_dir("ripper_dispatch_bad_action");
+
+    let invalid = r#"
+    {
+        "fields": [
+            {"name": "target", "type": "entity_id"},
+            {"name": "target", "type": "position"}
+        ]
+    }
+    "#;
+
+    let packs = vec![make_pack(
+        &root,
+        "base",
+        &[
+            (Kind::Action, "broken", invalid),
+            (Kind::Action, "transfer", ACTION),
+            (Kind::Event, "activated", EVENT),
+            (Kind::Terrain, "wall", WALL),
+        ],
+    )];
+
+    let mut errors = Vec::new();
+
+    let built = build_all(&packs, &mut errors);
+
+    assert_eq!(errors.len(), 1);
+    assert!(errors[0].path.ends_with("broken.json"));
+
+    assert!(
+        errors[0].message.contains("duplicate schema field")
+    );
+
+    assert_eq!(built.actions.len(), 1);
+    assert_eq!(built.actions[0].name(), "base:transfer");
+    assert_eq!(built.events.len(), 1);
     assert_eq!(built.terrains.len(), 1);
 }

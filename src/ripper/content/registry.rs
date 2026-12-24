@@ -6,6 +6,7 @@ use super::defs::entity::EntityDef;
 use super::defs::event::EventDef;
 use super::defs::sound::SoundDef;
 use super::defs::terrain::TerrainDef;
+use super::defs::action::ActionDef;
 
 use super::ids::{Id, MAX_DEFS_PER_KIND};
 use super::table::{Named, Table};
@@ -63,6 +64,18 @@ impl Registered for SoundDef {
 }
 
 //-----------------------------------------------------
+// ActionDef Registered
+//-----------------------------------------------------
+
+impl Registered for ActionDef {
+    const NAME: &'static str = "action";
+
+    fn table_in(registry: &Registry) -> &Table<Self> {
+        &registry.actions
+    }
+}
+
+//-----------------------------------------------------
 // EventDef Registered
 //-----------------------------------------------------
 
@@ -86,6 +99,7 @@ pub struct RegistryDefs {
     pub entities: Vec<EntityDef>,
     pub sounds: Vec<SoundDef>,
     pub events: Vec<EventDef>,
+    pub actions: Vec<ActionDef>,
 }
 
 //-----------------------------------------------------
@@ -102,6 +116,7 @@ pub struct Registry {
     entities: Table<EntityDef>,
     sounds: Table<SoundDef>,
     events: Table<EventDef>,
+    actions: Table<ActionDef>,
 }
 
 impl Registry {
@@ -116,6 +131,7 @@ impl Registry {
             entities: build_table(defs.entities),
             sounds: build_table(defs.sounds),
             events: build_table(defs.events),
+            actions: build_table(defs.actions),
         }
     }
 

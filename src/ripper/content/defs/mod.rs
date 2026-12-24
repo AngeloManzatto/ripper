@@ -14,5 +14,6 @@
 
 pub mod entity;
 pub mod event;
+pub mod action;
 pub mod sound;
 pub mod terrain;

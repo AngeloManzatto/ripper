@@ -4,10 +4,10 @@
 
 use std::path::{Path, PathBuf};
 
-use super::super::kinds::sound::check::{
+use super::super::super::super::kinds::sound::check::{
     MAX_DURATION_MS, MAX_FREQUENCY, MIN_FREQUENCY, validate_sound,
 };
-use super::super::kinds::sound::raw::{SoundRaw, WaveRaw};
+use super::super::super::super::kinds::sound::raw::{SoundRaw, WaveRaw};
 
 use crate::ripper::core::error::FileError;
 

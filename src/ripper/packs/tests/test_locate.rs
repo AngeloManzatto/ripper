@@ -151,3 +151,22 @@ fn event_files_are_located_correctly() {
 
     assert_eq!(location.id("base"), "base:mechanisms/activated");
 }
+
+#[test]
+fn action_files_are_located_correctly() {
+    use crate::ripper::packs::locate::locate_file_data;
+    use crate::ripper::packs::pack::Kind;
+    use std::path::Path;
+
+    let location = locate_file_data(
+        Path::new("action/mechanisms/transfer.json")
+    ).unwrap();
+
+    assert_eq!(location.kind, Kind::Action);
+    assert_eq!(location.name, "mechanisms/transfer");
+
+    assert_eq!(
+        location.id("base"),
+        "base:mechanisms/transfer"
+    );
+}

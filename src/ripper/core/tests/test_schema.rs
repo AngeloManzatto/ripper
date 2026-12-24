@@ -15,7 +15,7 @@ fn schema_field_preserves_name_and_type() {
     let field = SchemaField::new("entity", ValueType::EntityId).unwrap();
 
     assert_eq!(field.name(), "entity");
-    assert_eq!(field.value_type(), ValueType::EntityId);
+    assert_eq!(field.value_type(), &ValueType::EntityId);
 }
 
 #[test]
@@ -65,12 +65,19 @@ fn schema_fields_support_all_value_types() {
         ValueType::LevelId,
         ValueType::Position,
         ValueType::Location,
+        ValueType::list(ValueType::Integer),
+        ValueType::list(
+            ValueType::list(ValueType::Position)
+        ),
     ];
 
     for value_type in types {
-        let field = SchemaField::new("value", value_type).unwrap();
+        let field = SchemaField::new(
+            "value",
+            value_type.clone(),
+        ).unwrap();
 
-        assert_eq!(field.value_type(), value_type);
+        assert_eq!(field.value_type(), &value_type);
     }
 }
 
@@ -109,11 +116,11 @@ fn payload_schema_resolves_declared_field_types() {
     assert_eq!(schema.len(), 3);
     assert!(!schema.is_empty());
 
-    assert_eq!(schema.field_type("entity"), Some(ValueType::EntityId));
+    assert_eq!(schema.field_type("entity"), Some(&ValueType::EntityId));
 
-    assert_eq!(schema.field_type("location"), Some(ValueType::Location));
+    assert_eq!(schema.field_type("location"), Some(&ValueType::Location));
 
-    assert_eq!(schema.field_type("active"), Some(ValueType::Boolean));
+    assert_eq!(schema.field_type("active"), Some(&ValueType::Boolean));
 
     assert_eq!(schema.field_type("unknown"), None);
 }
@@ -157,9 +164,9 @@ fn payload_schema_iterates_in_field_name_order() {
     assert_eq!(
         fields,
         vec![
-            ("destination", ValueType::Location),
-            ("entity", ValueType::EntityId),
-            ("origin", ValueType::Location),
+            ("destination", &ValueType::Location),
+            ("entity", &ValueType::EntityId),
+            ("origin", &ValueType::Location),
         ]
     );
 }
@@ -174,7 +181,79 @@ fn payload_schema_preserves_case_sensitive_names() {
 
     assert_eq!(schema.len(), 2);
 
-    assert_eq!(schema.field_type("entity"), Some(ValueType::EntityId));
+    assert_eq!(schema.field_type("entity"), Some(&ValueType::EntityId));
 
-    assert_eq!(schema.field_type("Entity"), Some(ValueType::Text));
+    assert_eq!(schema.field_type("Entity"), Some(&ValueType::Text));
+}
+
+//-----------------------------------------------------
+// List Types
+//-----------------------------------------------------
+
+#[test]
+fn value_type_supports_list_element_types() {
+    let list = ValueType::list(ValueType::EntityId);
+
+    assert_eq!(
+        list.element_type(),
+        Some(&ValueType::EntityId)
+    );
+
+    assert_eq!(
+        ValueType::Integer.element_type(),
+        None
+    );
+}
+
+#[test]
+fn value_type_supports_nested_lists() {
+    let inner = ValueType::list(ValueType::Position);
+
+    let outer = ValueType::list(inner.clone());
+
+    assert_eq!(
+        outer.element_type(),
+        Some(&inner)
+    );
+
+    assert_eq!(
+        outer.element_type().unwrap().element_type(),
+        Some(&ValueType::Position)
+    );
+
+    assert_ne!(
+        outer,
+        ValueType::list(ValueType::Position)
+    );
+}
+
+#[test]
+fn payload_schema_preserves_list_declarations() {
+    let list_type = ValueType::list(
+        ValueType::EntityId
+    );
+
+    let field = SchemaField::new(
+        "affected_entities",
+        list_type.clone(),
+    ).unwrap();
+
+    assert_eq!(
+        field.value_type(),
+        &list_type
+    );
+
+    let schema = PayloadSchema::new([
+        field,
+    ]).unwrap();
+
+    assert_eq!(
+        schema.field_type("affected_entities"),
+        Some(&list_type)
+    );
+
+    assert_eq!(
+        schema.iter().next(),
+        Some(("affected_entities", &list_type))
+    );
 }

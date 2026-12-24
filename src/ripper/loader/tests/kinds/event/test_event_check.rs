@@ -48,9 +48,9 @@ fn event_check_accepts_valid_schema() {
 
     assert_eq!(schema.len(), 2);
 
-    assert_eq!(schema.field_type("actor"), Some(ValueType::EntityId));
+    assert_eq!(schema.field_type("actor"), Some(&ValueType::EntityId));
 
-    assert_eq!(schema.field_type("active"), Some(ValueType::Boolean));
+    assert_eq!(schema.field_type("active"), Some(&ValueType::Boolean));
 }
 
 #[test]

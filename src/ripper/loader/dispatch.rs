@@ -11,6 +11,7 @@ use super::kinds::entity::build::build_entity;
 use super::kinds::event::build::build_event;
 use super::kinds::sound::build::build_sound;
 use super::kinds::terrain::build::build_terrain;
+use super::kinds::action::build::build_action;
 
 //-----------------------------------------------------
 // Build all
@@ -53,6 +54,11 @@ pub fn build_all(packs: &[Pack], errors: &mut Vec<FileError>) -> RegistryDefs {
                 Kind::Event => {
                     if let Some(def) = build_event(&text, id, &file.path, errors) {
                         built.events.push(def);
+                    }
+                }
+                Kind::Action => {
+                    if let Some(def) = build_action(&text, id, &file.path, errors) {
+                        built.actions.push(def);
                     }
                 }
             }

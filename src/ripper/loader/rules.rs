@@ -61,12 +61,14 @@ pub fn check_count(kind: &str, count: usize, root: &Path, errors: &mut Vec<FileE
     }
 }
 
-pub fn check_counts(defs: &RegistryDefs, root: &Path, errors: &mut Vec<FileError>) {
+pub fn check_counts(defs: &RegistryDefs, root: &Path, errors: &mut Vec<FileError>) 
+{
     let counts = [
         ("terrain", defs.terrains.len()),
         ("entity", defs.entities.len()),
         ("sound", defs.sounds.len()),
         ("event", defs.events.len()),
+        ("action", defs.actions.len()),
     ];
 
     for (kind, count) in counts {

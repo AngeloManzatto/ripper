@@ -11,6 +11,7 @@ use super::defs::entity::EntityDef;
 use super::defs::event::EventDef;
 use super::defs::sound::SoundDef;
 use super::defs::terrain::TerrainDef;
+use super::defs::action::ActionDef;
 
 //-----------------------------------------------------
 // Constants
@@ -126,3 +127,6 @@ pub type SoundDefId = Id<SoundDef>;
 
 /// Identifies an event definition in the content registry.
 pub type EventDefId = Id<EventDef>;
+
+///The id of an action definition
+pub type ActionDefId = Id<ActionDef>;

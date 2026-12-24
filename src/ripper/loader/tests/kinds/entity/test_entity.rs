@@ -6,10 +6,10 @@ use std::path::{Path, PathBuf};
 
 use crate::ripper::core::file::parse_json;
 
-use super::fixture::{GOBLIN, PLAYER};
+use super::super::super::fixture::{GOBLIN, PLAYER};
 
-use super::super::kinds::entity::build::build_entity;
-use super::super::kinds::entity::raw::{EntityRaw, PaletteEntryRaw};
+use super::super::super::super::kinds::entity::build::build_entity;
+use super::super::super::super::kinds::entity::raw::{EntityRaw, PaletteEntryRaw};
 
 //-----------------------------------------------------
 // Helpers
