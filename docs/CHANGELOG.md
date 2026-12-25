@@ -57,3 +57,35 @@ What changed and when, oldest first. The ideas themselves live in `docs/IDEAS.md
 - **2026-12-22 — Phase 2.6: Spatial infrastructure.** Added multi-cell solid footprint resolution, checked footprint boundaries, terrain obstruction enumeration, deterministic entity overlap detection, and a sparse bidirectional spatial index. Integrated automatic index synchronization with World entity lifecycle operations. Added read-only placement assessments and absolute/relative movement assessments, separating geometric information from simulation policies. Integrated complete footprint validation into entity spawning and implemented `World::relocate_entity()`, preserving runtime identities and unrelated ECS components while synchronizing authoritative Location components with derived spatial occupancy. Added cross-level relocation, atomicity, lifecycle, differential and consistency regression tests. Spatial regression: **138 passed, 0 failed, 772 filtered out**, in **0.02s**. Final full regression pending verification; projected baseline: 893 passing tests.
 
 - **2026-12-23 — Phase 2.7: Actions complete.** Introduced an independent actions module with numerical `ActionCode` values (0–255), strongly typed `ActionIntent` primitives, namespaced actor-associated `ActionRequest` values, configurable `ActionBinding` records, immutable and deterministic `ActionVocabulary` storage, pure action resolution and explicit resolution errors. Added `ActionRequestBuffer` for batch collection without execution ordering, deduplication or scheduling policies. Verified integration between resolved movement intentions and read-only spatial assessments. Action meanings remain configurable rather than globally hardcoded. Focused action regression: **38 passed, 0 failed, 910 filtered out**, in **0.01s**. Full regression: **931 passed, 0 failed, 17 filtered out**, in **0.17s**.
+
+## 2026-12-25 — Phase 2.8 completed
+
+### Added
+
+- Native and data-driven domain events.
+- Shared payload schemas and typed runtime values.
+- Recursive typed lists and payload validation.
+- Data-driven action definitions and preparation.
+- Action outcomes and rule-generated rejection evidence.
+- SimulationTick and EventStamp.
+- Namespaced EventId and ActionAttemptId.
+- EventMetadata and EventEnvelope.
+- Multiple causal references through EventCause.
+- Append-only EventLog.
+- O(1) event lookup by runtime identity.
+- Causal parent validation and event cycle prevention.
+- End-to-end action and event integration tests.
+
+### Validation
+
+- 1,135 tests passed.
+- 0 tests failed.
+- 17 legacy tests filtered out.
+- Regression duration: 0.18 seconds.
+
+### Deferred
+
+- Actual simulation rule execution.
+- Ownership and validation of action attempts.
+- Event persistence and retention policies.
+- Observation filtering and controller integration.

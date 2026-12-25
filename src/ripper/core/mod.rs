@@ -2,6 +2,7 @@
 // Libraries
 //-----------------------------------------------------
 
+pub mod time;
 pub mod color;
 pub mod error;
 pub mod file;

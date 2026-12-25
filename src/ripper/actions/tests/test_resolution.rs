@@ -2,6 +2,7 @@
 // Libraries
 //-----------------------------------------------------
 
+use crate::ripper::payload::{Payload, RuntimeValue};
 use crate::ripper::actions::{
     ActionBinding, ActionCode, ActionIntent, ActionRequest, ActionResolutionError,
     ActionVocabulary, resolve_action,
@@ -10,6 +11,7 @@ use crate::ripper::actions::{
 use crate::ripper::core::namespace::NamespaceAuthority;
 use crate::ripper::core::position::Offset;
 use crate::ripper::world::ids::EntityId;
+use crate::ripper::content::ids::ActionDefId;
 
 //-----------------------------------------------------
 // Test helper
@@ -39,9 +41,9 @@ fn resolution_preserves_request_and_intent() {
 
     let vocabulary = ActionVocabulary::new([ActionBinding::new(request.code(), intent)]).unwrap();
 
-    let resolved = resolve_action(&vocabulary, request).unwrap();
+    let resolved = resolve_action(&vocabulary, request.clone()).unwrap();
 
-    assert_eq!(resolved.request(), request);
+    assert_eq!(resolved.request(), &request);
     assert_eq!(resolved.intent(), intent);
 }
 
@@ -53,7 +55,7 @@ fn resolution_rejects_unbound_action_code() {
         ActionVocabulary::new([ActionBinding::new(ActionCode::new(7), ActionIntent::Wait)])
             .unwrap();
 
-    let result = resolve_action(&vocabulary, request);
+    let result = resolve_action(&vocabulary, request.clone());
 
     assert_eq!(result, Err(ActionResolutionError::UnboundCode { request }));
 }
@@ -64,7 +66,7 @@ fn resolution_rejects_action_in_empty_vocabulary() {
 
     let vocabulary = ActionVocabulary::new([]).unwrap();
 
-    let result = resolve_action(&vocabulary, request);
+    let result = resolve_action(&vocabulary, request.clone());
 
     assert_eq!(result, Err(ActionResolutionError::UnboundCode { request }));
 }
@@ -83,9 +85,15 @@ fn resolution_depends_on_selected_vocabulary() {
     let vocabulary_b =
         ActionVocabulary::new([ActionBinding::new(request.code(), movement)]).unwrap();
 
-    let first = resolve_action(&vocabulary_a, request).unwrap();
+    let first = resolve_action(
+        &vocabulary_a,
+        request.clone(),
+    ).unwrap();
 
-    let second = resolve_action(&vocabulary_b, request).unwrap();
+    let second = resolve_action(
+        &vocabulary_b,
+        request,
+    ).unwrap();
 
     assert_eq!(first.request(), second.request());
 
@@ -111,14 +119,117 @@ fn resolution_preserves_original_action_aliases() {
     ])
     .unwrap();
 
-    let first = resolve_action(&vocabulary, first_request).unwrap();
+    let first = resolve_action(&vocabulary, first_request.clone()).unwrap();
 
-    let second = resolve_action(&vocabulary, second_request).unwrap();
+    let second = resolve_action(&vocabulary, second_request.clone()).unwrap();
 
     assert_eq!(first.intent(), second.intent());
 
-    assert_eq!(first.request(), first_request);
-    assert_eq!(second.request(), second_request);
+    assert_eq!(first.request(), &first_request);
+    assert_eq!(second.request(), &second_request);
 
     assert_ne!(first, second);
+}
+
+#[test]
+fn action_resolution_preserves_defined_intentions() {
+    let mut authority = NamespaceAuthority::new();
+    let namespace = authority.allocate().unwrap().id();
+
+    let actor = EntityId::new(namespace, 0);
+    let code = ActionCode::new(5);
+
+    let intent = ActionIntent::Invoke {
+        def_id: ActionDefId::new(0),
+    };
+
+    let vocabulary = ActionVocabulary::new([
+        ActionBinding::new(code, intent),
+    ]).unwrap();
+
+    let request = ActionRequest::new(actor, code);
+
+    let resolved = resolve_action(
+        &vocabulary,
+        request.clone(),
+    ).unwrap();
+
+    assert_eq!(resolved.request(), &request);
+    assert_eq!(resolved.intent(), intent);
+}
+
+#[test]
+fn action_resolution_preserves_runtime_parameters() {
+    let mut authority = NamespaceAuthority::new();
+    let namespace = authority.allocate().unwrap().id();
+
+    let actor = EntityId::new(namespace, 0);
+    let code = ActionCode::new(5);
+
+    let intent = ActionIntent::Invoke {
+        def_id: ActionDefId::new(0),
+    };
+
+    let vocabulary = ActionVocabulary::new([
+        ActionBinding::new(code, intent),
+    ]).unwrap();
+
+    let parameters = Payload::new([
+        ("amount", RuntimeValue::Integer(42)),
+    ]).unwrap();
+
+    let request = ActionRequest::with_parameters(
+        actor,
+        code,
+        parameters,
+    );
+
+    let resolved = resolve_action(
+        &vocabulary,
+        request,
+    ).unwrap();
+
+    assert_eq!(resolved.intent(), intent);
+
+    assert_eq!(
+        resolved.request().parameters().get("amount"),
+        Some(&RuntimeValue::Integer(42))
+    );
+}
+
+#[test]
+fn unbound_action_preserves_its_original_request() {
+    let mut authority = NamespaceAuthority::new();
+    let namespace = authority.allocate().unwrap().id();
+
+    let actor = EntityId::new(namespace, 0);
+
+    let vocabulary = ActionVocabulary::new([
+        ActionBinding::new(
+            ActionCode::new(0),
+            ActionIntent::Wait,
+        ),
+    ]).unwrap();
+
+    let parameters = Payload::new([
+        ("amount", RuntimeValue::Integer(42)),
+    ]).unwrap();
+
+    let request = ActionRequest::with_parameters(
+        actor,
+        ActionCode::new(7),
+        parameters,
+    );
+
+    let result = resolve_action(
+        &vocabulary,
+        request.clone(),
+    );
+
+    assert_eq!(
+        result,
+        Err(ActionResolutionError::UnboundCode {
+            request,
+        })
+    );
 }

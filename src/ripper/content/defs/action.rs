@@ -2,6 +2,8 @@
 // Libraries
 //-----------------------------------------------------
 
+use std::sync::Arc;
+
 use crate::ripper::core::schema::PayloadSchema;
 
 use super::super::table::Named;
@@ -17,7 +19,7 @@ use super::super::table::Named;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ActionDef {
     id: String,
-    schema: PayloadSchema,
+    schema: Arc<PayloadSchema>,
 }
 
 //-----------------------------------------------------
@@ -27,12 +29,20 @@ pub struct ActionDef {
 impl ActionDef {
     /// Creates an action definition with its parameter schema.
     pub fn new(id: String, schema: PayloadSchema) -> Self {
-        Self { id, schema }
+        Self {
+            id,
+            schema: Arc::new(schema),
+        }
     }
 
     /// Returns the schema describing the action's parameters.
     pub fn schema(&self) -> &PayloadSchema {
-        &self.schema
+        self.schema.as_ref()
+    }
+
+    /// Returns a shared handle to the action's parameter schema.
+    pub fn schema_handle(&self) -> Arc<PayloadSchema> {
+        Arc::clone(&self.schema)
     }
 }
 

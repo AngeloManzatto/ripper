@@ -5,7 +5,7 @@
 use crate::ripper::core::namespace::NamespaceAuthority;
 use crate::ripper::core::position::Position;
 
-use crate::ripper::events::{DomainEvent, EntityRelocated};
+use crate::ripper::events::{DomainEvent, EntityRelocated, NativeEvent};
 
 use crate::ripper::world::components::location::Location;
 use crate::ripper::world::ids::{EntityId, LevelId};
@@ -84,11 +84,13 @@ fn domain_event_preserves_relocation_payload() {
     )
     .unwrap();
 
-    let event = DomainEvent::EntityRelocated(payload);
+    let event = DomainEvent::Native(
+        NativeEvent::EntityRelocated(payload)
+    );
 
     assert!(matches!(
         event,
-        DomainEvent::EntityRelocated(relocation)
+        DomainEvent::Native(NativeEvent::EntityRelocated(relocation))
             if relocation == payload
     ));
 }

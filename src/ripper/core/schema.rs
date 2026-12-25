@@ -144,7 +144,7 @@ pub enum PayloadSchemaError {
 ///
 /// Fields are stored independently of runtime values
 /// and support deterministic iteration by name.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct PayloadSchema {
     fields: BTreeMap<String, ValueType>,
 }

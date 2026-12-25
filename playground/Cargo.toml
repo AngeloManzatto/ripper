@@ -7,3 +7,19 @@ edition = "2021"
 ripper = { path = ".." }
 
 [workspace]
+
+[[bin]]
+name = "test_color"
+path = "src/bin/core/test_color.rs"
+
+[[bin]]
+name = "test_error"
+path = "src/bin/core/test_error.rs"
+
+[[bin]]
+name = "test_time"
+path = "src/bin/core/test_time.rs"
+
+[[bin]]
+name = "test_event"
+path = "src/bin/events/test_event.rs"

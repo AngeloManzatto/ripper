@@ -15,7 +15,10 @@ pub use validation::{
     validate_payload,
     PayloadValidationError,
 };
-pub use validated::ValidatedPayload;
+pub use validated::{
+    ValidatedPayload,
+    PayloadValidationFailure,
+};
 
 #[cfg(test)]
 pub mod tests;

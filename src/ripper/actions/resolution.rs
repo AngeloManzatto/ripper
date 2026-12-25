@@ -16,7 +16,7 @@ use super::{ActionIntent, ActionRequest, ActionVocabulary};
 ///
 /// Does not indicate that the actor is authorized,
 /// the intention is permitted or the action has executed.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ResolvedAction {
     request: ActionRequest,
     intent: ActionIntent,
@@ -28,7 +28,7 @@ pub struct ResolvedAction {
 
 /// Indicates that an action request could not
 /// be translated by the supplied action vocabulary.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ActionResolutionError {
     /// The requested code is not bound in the vocabulary.
     UnboundCode { request: ActionRequest },
@@ -40,13 +40,19 @@ pub enum ActionResolutionError {
 
 impl ResolvedAction {
     /// Returns the original action request.
-    pub const fn request(self) -> ActionRequest {
-        self.request
+    pub const fn request(&self) -> &ActionRequest {
+        &self.request
     }
 
     /// Returns the resolved action intention.
-    pub const fn intent(self) -> ActionIntent {
+    pub const fn intent(&self) -> ActionIntent {
         self.intent
+    }
+
+    /// Consumes the resolved action and returns its
+    /// original request and semantic intention.
+    pub fn into_parts(self) -> (ActionRequest, ActionIntent) {
+        (self.request, self.intent)
     }
 }
 
@@ -66,9 +72,16 @@ pub fn resolve_action(
     vocabulary: &ActionVocabulary,
     request: ActionRequest,
 ) -> Result<ResolvedAction, ActionResolutionError> {
-    let intent = vocabulary
-        .resolve(request.code())
-        .ok_or(ActionResolutionError::UnboundCode { request })?;
+    let Some(intent) = vocabulary.resolve(request.code()) else {
+        return Err(
+            ActionResolutionError::UnboundCode {
+                request,
+            }
+        );
+    };
 
-    Ok(ResolvedAction { request, intent })
+    Ok(ResolvedAction {
+        request,
+        intent,
+    })
 }

@@ -2,6 +2,8 @@
 // Libraries
 //-----------------------------------------------------
 
+use crate::ripper::payload::{Payload, RuntimeValue};
+
 use crate::ripper::actions::{ActionCode, ActionRequest, ActionRequestBuffer};
 
 use crate::ripper::core::namespace::NamespaceAuthority;
@@ -46,9 +48,9 @@ fn action_buffer_preserves_submission_order() {
 
     let third = ActionRequest::new(actor_a, ActionCode::new(7));
 
-    buffer.push(first);
-    buffer.push(second);
-    buffer.push(third);
+    buffer.push(first.clone());
+    buffer.push(second.clone());
+    buffer.push(third.clone());
 
     assert_eq!(buffer.len(), 3);
 
@@ -59,15 +61,22 @@ fn action_buffer_preserves_submission_order() {
 fn action_buffer_preserves_duplicate_requests() {
     let mut buffer = ActionRequestBuffer::new();
 
-    let request = ActionRequest::new(test_actor(), ActionCode::new(4));
+    let request = ActionRequest::new(
+        test_actor(),
+        ActionCode::new(4),
+    );
 
-    buffer.push(request);
-    buffer.push(request);
-    buffer.push(request);
+    buffer.push(request.clone());
+    buffer.push(request.clone());
+    buffer.push(request.clone());
 
     assert_eq!(buffer.len(), 3);
 
-    assert_eq!(buffer.as_slice(), &[request, request, request]);
+    assert!(
+        buffer.as_slice()
+            .iter()
+            .all(|stored| stored == &request)
+    );
 }
 
 #[test]
@@ -80,8 +89,8 @@ fn action_buffer_extracts_complete_batch() {
 
     let second = ActionRequest::new(actor, ActionCode::new(2));
 
-    buffer.push(first);
-    buffer.push(second);
+    buffer.push(first.clone());
+    buffer.push(second.clone());
 
     let batch = buffer.take_all();
 
@@ -101,11 +110,11 @@ fn extracted_action_batches_remain_independent() {
 
     let second = ActionRequest::new(actor, ActionCode::new(7));
 
-    buffer.push(first);
+    buffer.push(first.clone());
 
     let batch_a = buffer.take_all();
 
-    buffer.push(second);
+    buffer.push(second.clone());
 
     let batch_b = buffer.take_all();
 
@@ -113,4 +122,36 @@ fn extracted_action_batches_remain_independent() {
     assert_eq!(batch_b, vec![second]);
 
     assert!(buffer.is_empty());
+}
+
+#[test]
+fn request_buffer_preserves_runtime_parameters() {
+    let mut authority = NamespaceAuthority::new();
+    let namespace = authority.allocate().unwrap().id();
+
+    let actor = EntityId::new(namespace, 0);
+
+    let parameters = Payload::new([
+        ("amount", RuntimeValue::Integer(42)),
+    ]).unwrap();
+
+    let request = ActionRequest::with_parameters(
+        actor,
+        ActionCode::new(5),
+        parameters,
+    );
+
+    let mut buffer = ActionRequestBuffer::new();
+
+    buffer.push(request);
+
+    let requests = buffer.take_all();
+
+    assert_eq!(requests.len(), 1);
+    assert!(buffer.is_empty());
+
+    assert_eq!(
+        requests[0].parameters().get("amount"),
+        Some(&RuntimeValue::Integer(42))
+    );
 }

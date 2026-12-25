@@ -7,6 +7,7 @@ use crate::ripper::actions::{
 };
 
 use crate::ripper::core::position::Offset;
+use crate::ripper::content::ids::ActionDefId;
 
 //-----------------------------------------------------
 // Tests
@@ -145,4 +146,22 @@ fn vocabulary_supports_all_256_action_codes() {
             Some(ActionIntent::Wait)
         );
     }
+}
+
+#[test]
+fn vocabulary_supports_data_defined_action_bindings() {
+    let code = ActionCode::new(5);
+
+    let intent = ActionIntent::Invoke {
+        def_id: ActionDefId::new(0),
+    };
+
+    let vocabulary = ActionVocabulary::new([
+        ActionBinding::new(code, intent),
+    ]).unwrap();
+
+    assert_eq!(
+        vocabulary.resolve(code),
+        Some(intent)
+    );
 }

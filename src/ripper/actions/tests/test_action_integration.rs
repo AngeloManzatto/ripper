@@ -31,6 +31,12 @@ use crate::ripper::world::spatial::index::build_solid_index;
 
 use crate::ripper::world::spatial::movement::assess_relative_movement;
 
+use crate::ripper::actions::{
+    NativeAction,
+    PreparedOperation,
+    prepare_action,
+};
+
 //-----------------------------------------------------
 // Test helper
 //-----------------------------------------------------
@@ -68,9 +74,9 @@ fn collected_requests_resolve_independently() {
 
     let mut buffer = ActionRequestBuffer::new();
 
-    buffer.push(first);
-    buffer.push(second);
-    buffer.push(first);
+    buffer.push(first.clone());
+    buffer.push(second.clone());
+    buffer.push(first.clone());
 
     let resolved: Vec<_> = buffer
         .take_all()
@@ -81,13 +87,13 @@ fn collected_requests_resolve_independently() {
     assert_eq!(resolved.len(), 3);
     assert!(buffer.is_empty());
 
-    assert_eq!(resolved[0].request(), first);
+    assert_eq!(resolved[0].request(), &first);
     assert_eq!(resolved[0].intent(), movement);
 
-    assert_eq!(resolved[1].request(), second);
+    assert_eq!(resolved[1].request(), &second);
     assert_eq!(resolved[1].intent(), ActionIntent::Wait);
 
-    assert_eq!(resolved[2].request(), first);
+    assert_eq!(resolved[2].request(), &first);
     assert_eq!(resolved[2].intent(), movement);
 }
 
@@ -105,9 +111,9 @@ fn batch_resolution_preserves_individual_errors() {
 
     let mut buffer = ActionRequestBuffer::new();
 
-    buffer.push(valid);
-    buffer.push(invalid);
-    buffer.push(valid);
+    buffer.push(valid.clone());
+    buffer.push(invalid.clone());
+    buffer.push(valid.clone());
 
     let results: Vec<_> = buffer
         .take_all()
@@ -117,14 +123,14 @@ fn batch_resolution_preserves_individual_errors() {
 
     assert_eq!(results.len(), 3);
 
-    assert_eq!(results[0].as_ref().unwrap().request(), valid);
+    assert_eq!(results[0].as_ref().unwrap().request(), &valid);
 
     assert_eq!(
         results[1],
-        Err(ActionResolutionError::UnboundCode { request: invalid })
+        Err(ActionResolutionError::UnboundCode { request: invalid.clone() })
     );
 
-    assert_eq!(results[2].as_ref().unwrap().request(), valid);
+    assert_eq!(results[2].as_ref().unwrap().request(), &valid);
 }
 
 #[test]
@@ -150,9 +156,9 @@ fn actors_can_use_independent_action_vocabularies() {
 
     let batch = buffer.take_all();
 
-    let first = resolve_action(&vocabulary_a, batch[0]).unwrap();
+    let first = resolve_action(&vocabulary_a, batch[0].clone()).unwrap();
 
-    let second = resolve_action(&vocabulary_b, batch[1]).unwrap();
+    let second = resolve_action(&vocabulary_b, batch[1].clone()).unwrap();
 
     assert_eq!(first.request().actor(), actor_a);
     assert_eq!(second.request().actor(), actor_b);
@@ -165,7 +171,7 @@ fn actors_can_use_independent_action_vocabularies() {
 }
 
 #[test]
-fn resolved_movement_supports_spatial_assessment() {
+fn prepared_movement_supports_spatial_assessment() {
     let registry = Arc::new(Registry::new(RegistryDefs {
         terrains: vec![empty(), wall()],
         entities: vec![EntityDef::new(
@@ -203,15 +209,20 @@ fn resolved_movement_supports_spatial_assessment() {
 
     let resolved = resolve_action(&vocabulary, request).unwrap();
 
-    let assessment = match resolved.intent() {
-        ActionIntent::Move { offset } => {
-            assess_relative_movement(&world, resolved.request().actor(), offset).unwrap()
-        }
+    let prepared = prepare_action(world.registry(), resolved).unwrap();
 
-        ActionIntent::Wait => {
-            panic!("expected movement intention")
-        }
+    let PreparedOperation::Native(NativeAction::Move { offset }) =
+        prepared.operation()
+    else {
+        panic!("expected a native movement action");
     };
+
+    let assessment = assess_relative_movement(
+        &world,
+        prepared.actor(),
+        *offset,
+    )
+    .unwrap();
 
     assert_eq!(
         assessment.destination.location,
@@ -225,7 +236,8 @@ fn resolved_movement_supports_spatial_assessment() {
         Position::new(0, 2)
     );
 
-    // Neither translation nor assessment modifies World.
+    // Resolution, preparation and spatial assessment
+    // must not modify World.
     assert_eq!(world.get_component::<Location>(actor), Some(&origin));
 
     assert_eq!(world.entity_count(), 1);

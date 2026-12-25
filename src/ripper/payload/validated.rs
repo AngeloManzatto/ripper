@@ -22,10 +22,22 @@ use super::validation::{
 ///
 /// Guarantees structural compatibility with its schema,
 /// but does not guarantee gameplay validity.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ValidatedPayload {
     schema: Arc<PayloadSchema>,
     payload: Payload,
+}
+
+//-----------------------------------------------------
+// PayloadValidationFailure
+//-----------------------------------------------------
+
+/// A failed validation containing the original payload
+/// and the associated diagnostic errors.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PayloadValidationFailure {
+    pub payload: Payload,
+    pub errors: Vec<PayloadValidationError>,
 }
 
 //-----------------------------------------------------
@@ -38,15 +50,27 @@ impl ValidatedPayload {
         schema: Arc<PayloadSchema>,
         payload: Payload,
     ) -> Result<Self, Vec<PayloadValidationError>> {
-        validate_payload(
-            schema.as_ref(),
-            &payload,
-        )?;
+        Self::new_recoverable(schema, payload)
+            .map_err(|failure| failure.errors)
+    }
 
-        Ok(Self {
-            schema,
-            payload,
-        })
+    /// Validates a payload while preserving the original
+    /// data in the event of failure.
+    pub fn new_recoverable(
+        schema: Arc<PayloadSchema>,
+        payload: Payload,
+    ) -> Result<Self, PayloadValidationFailure> {
+        match validate_payload(schema.as_ref(), &payload) {
+            Ok(()) => Ok(Self {
+                schema,
+                payload,
+            }),
+
+            Err(errors) => Err(PayloadValidationFailure {
+                payload,
+                errors,
+            }),
+        }
     }
 
     /// Returns the schema used to validate the payload.

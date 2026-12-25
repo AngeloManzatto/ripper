@@ -2,6 +2,8 @@
 // Libraries
 //-----------------------------------------------------
 
+use std::sync::Arc;
+
 use crate::ripper::core::schema::PayloadSchema;
 
 use super::super::table::Named;
@@ -23,7 +25,7 @@ use super::super::table::Named;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EventDef {
     id: String,
-    schema: PayloadSchema,
+    schema: Arc<PayloadSchema>,
 }
 
 //-----------------------------------------------------
@@ -31,18 +33,22 @@ pub struct EventDef {
 //-----------------------------------------------------
 
 impl EventDef {
-    /// Creates an event definition from its qualified
-    /// content name and validated payload schema.
-    ///
-    /// The caller is responsible for supplying a valid
-    /// content name, as with other content definitions.
+    /// Creates an event definition with its payload schema.
     pub fn new(id: String, schema: PayloadSchema) -> Self {
-        Self { id, schema }
+        Self {
+            id,
+            schema: Arc::new(schema),
+        }
     }
 
-    /// Returns the event's expected payload schema.
+    /// Returns the event's payload schema.
     pub fn schema(&self) -> &PayloadSchema {
-        &self.schema
+        self.schema.as_ref()
+    }
+
+    /// Returns a shared handle to the event's payload schema.
+    pub fn schema_handle(&self) -> Arc<PayloadSchema> {
+        Arc::clone(&self.schema)
     }
 }
 

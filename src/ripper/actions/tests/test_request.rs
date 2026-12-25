@@ -2,9 +2,10 @@
 // Libraries
 //-----------------------------------------------------
 
-use crate::ripper::actions::{ActionCode, ActionRequest};
-
 use crate::ripper::core::namespace::NamespaceAuthority;
+use crate::ripper::payload::{Payload, RuntimeValue};
+
+use crate::ripper::actions::{ActionCode, ActionRequest};
 
 use crate::ripper::world::ids::EntityId;
 
@@ -78,4 +79,30 @@ fn requests_preserve_namespaced_actor_identity() {
     let second = ActionRequest::new(actor_b, code);
 
     assert_ne!(first, second);
+}
+
+#[test]
+fn action_request_preserves_runtime_parameters() {
+    let mut authority = NamespaceAuthority::new();
+    let namespace = authority.allocate().unwrap().id();
+
+    let actor = EntityId::new(namespace, 0);
+
+    let parameters = Payload::new([
+        ("amount", RuntimeValue::Integer(42)),
+    ]).unwrap();
+
+    let request = ActionRequest::with_parameters(
+        actor,
+        ActionCode::new(5),
+        parameters,
+    );
+
+    assert_eq!(request.actor(), actor);
+    assert_eq!(request.code(), ActionCode::new(5));
+
+    assert_eq!(
+        request.parameters().get("amount"),
+        Some(&RuntimeValue::Integer(42))
+    );
 }

@@ -2,6 +2,8 @@
 // Libraries
 //-----------------------------------------------------
 
+use super::defined::DefinedEvent;
+
 use crate::ripper::world::components::location::Location;
 use crate::ripper::world::ids::EntityId;
 
@@ -65,15 +67,50 @@ impl EntityRelocated {
 }
 
 //-----------------------------------------------------
+// NativeEvent
+//-----------------------------------------------------
+
+/// A domain event whose representation is defined
+/// directly by the engine.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum NativeEvent {
+    EntityRelocated(EntityRelocated),
+}
+
+//-----------------------------------------------------
 // DomainEvent
 //-----------------------------------------------------
 
-/// Represents a recorded change in the simulated world.
+/// A fact recorded by the simulation.
 ///
-/// Domain events describe facts rather than requests
-/// or instructions to modify world state.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+/// Events may be represented by native engine types
+/// or by externally defined content schemas.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum DomainEvent {
-    /// An entity changed its authoritative location.
-    EntityRelocated(EntityRelocated),
+    Native(NativeEvent),
+    Defined(DefinedEvent),
+}
+
+//-----------------------------------------------------
+// DomainEvent conversions
+//-----------------------------------------------------
+
+impl From<EntityRelocated> for DomainEvent {
+    fn from(event: EntityRelocated) -> Self {
+        Self::Native(
+            NativeEvent::EntityRelocated(event)
+        )
+    }
+}
+
+impl From<NativeEvent> for DomainEvent {
+    fn from(event: NativeEvent) -> Self {
+        Self::Native(event)
+    }
+}
+
+impl From<DefinedEvent> for DomainEvent {
+    fn from(event: DefinedEvent) -> Self {
+        Self::Defined(event)
+    }
 }

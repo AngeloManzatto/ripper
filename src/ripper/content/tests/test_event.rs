@@ -2,6 +2,8 @@
 // Libraries
 //-----------------------------------------------------
 
+use std::sync::Arc;
+
 use crate::ripper::content::defs::event::EventDef;
 use crate::ripper::content::table::Named;
 
@@ -50,4 +52,31 @@ fn event_definition_accepts_empty_payload_schema() {
     let definition = EventDef::new(String::from("dungeon:ritual_completed"), schema);
 
     assert!(definition.schema().is_empty());
+}
+
+#[test]
+fn event_def_shares_its_schema_allocation() {
+    let schema = PayloadSchema::new(
+        Vec::<SchemaField>::new()
+    ).unwrap();
+
+    let def = EventDef::new(
+        "base:activated".to_string(),
+        schema,
+    );
+
+    let first = def.schema_handle();
+    let second = def.schema_handle();
+
+    assert!(Arc::ptr_eq(&first, &second));
+
+    assert!(std::ptr::eq(
+        def.schema(),
+        first.as_ref()
+    ));
+
+    let cloned = def.clone();
+    let cloned_handle = cloned.schema_handle();
+
+    assert!(Arc::ptr_eq(&first, &cloned_handle));
 }

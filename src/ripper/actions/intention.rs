@@ -3,6 +3,7 @@
 //-----------------------------------------------------
 
 use crate::ripper::core::position::Offset;
+use crate::ripper::content::ids::ActionDefId;
 
 //-----------------------------------------------------
 // ActionIntent
@@ -29,4 +30,8 @@ pub enum ActionIntent {
     /// Does not imply that the displacement is permitted
     /// or that intermediate positions are traversable.
     Move { offset: Offset },
+
+    Invoke {
+        def_id: ActionDefId,
+    },
 }

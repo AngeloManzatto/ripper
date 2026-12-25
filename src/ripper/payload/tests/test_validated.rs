@@ -154,3 +154,30 @@ fn validated_payloads_share_schema_allocations() {
         second.payload()
     );
 }
+
+#[test]
+fn recoverable_validation_preserves_rejected_payload() {
+    let schema = Arc::new(amount_schema());
+
+    let payload = Payload::new([
+        ("amount", RuntimeValue::Boolean(true)),
+    ]).unwrap();
+
+    let failure = ValidatedPayload::new_recoverable(
+        schema,
+        payload.clone(),
+    ).unwrap_err();
+
+    assert_eq!(failure.payload, payload);
+
+    assert_eq!(
+        failure.errors,
+        vec![
+            PayloadValidationError::TypeMismatch {
+                field: "amount".to_string(),
+                expected: ValueType::Integer,
+                actual: ValueType::Boolean,
+            },
+        ]
+    );
+}
