@@ -2,6 +2,8 @@
 // Libraries
 //-----------------------------------------------------
 
+use std::sync::Arc;
+
 use std::collections::BTreeMap;
 use std::collections::btree_map::Entry;
 
@@ -25,9 +27,19 @@ pub enum PayloadError {
 ///
 /// A payload guarantees unique field names but does not
 /// guarantee compatibility with a particular schema.
+//-----------------------------------------------------
+// Payload
+//-----------------------------------------------------
+
+/// An immutable collection of named runtime values.
+///
+/// A payload guarantees unique field names but does not
+/// guarantee compatibility with a particular schema.
+///
+/// Cloned payloads share their underlying immutable data.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Payload {
-    fields: BTreeMap<String, RuntimeValue>,
+    fields: Arc<BTreeMap<String, RuntimeValue>>,
 }
 
 //-----------------------------------------------------
@@ -63,7 +75,9 @@ impl Payload {
             }
         }
 
-        Ok(Self { fields: data })
+        Ok(Self {
+            fields: Arc::new(data),
+        })
     }
 
     /// Returns the value associated with a field name.

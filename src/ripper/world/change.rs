@@ -1,0 +1,75 @@
+//-----------------------------------------------------
+// Libraries
+//-----------------------------------------------------
+
+use super::ids::EntityId;
+use super::components::location::Location;
+
+//-----------------------------------------------------
+// RelocationChange
+//-----------------------------------------------------
+
+/// Represents a proposed relocation of an entity.
+///
+/// Describes a state modification without applying it
+/// or determining whether gameplay rules permit it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct RelocationChange {
+    entity_id: EntityId,
+    origin: Location,
+    destination: Location,
+}
+
+//-----------------------------------------------------
+// RelocationChange impl
+//-----------------------------------------------------
+
+impl RelocationChange {
+    /// Creates a relocation change.
+    ///
+    /// Returns None when the origin and destination
+    /// are identical.
+    pub fn new(
+        entity_id: EntityId,
+        origin: Location,
+        destination: Location,
+    ) -> Option<Self> {
+        if origin == destination {
+            return None;
+        }
+
+        Some(Self {
+            entity_id,
+            origin,
+            destination,
+        })
+    }
+
+    /// Returns the entity being relocated.
+    pub const fn entity_id(&self) -> EntityId {
+        self.entity_id
+    }
+
+    /// Returns the expected origin of the entity.
+    pub const fn origin(&self) -> Location {
+        self.origin
+    }
+
+    /// Returns the proposed destination.
+    pub const fn destination(&self) -> Location {
+        self.destination
+    }
+}
+
+//-----------------------------------------------------
+// WorldChange
+//-----------------------------------------------------
+
+/// Represents a primitive modification proposed
+/// for the authoritative world state.
+///
+/// Does not represent an already committed change.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum WorldChange {
+    RelocateEntity(RelocationChange),
+}

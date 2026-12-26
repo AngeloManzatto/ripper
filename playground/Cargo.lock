@@ -746,7 +746,13 @@ dependencies = [
 name = "ripper-playground"
 version = "0.1.0"
 dependencies = [
+ "colored",
+ "macroquad",
+ "rand",
  "ripper",
+ "serde",
+ "serde_json",
+ "uuid",
 ]
 
 [[package]]

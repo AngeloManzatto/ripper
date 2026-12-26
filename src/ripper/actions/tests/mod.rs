@@ -15,3 +15,4 @@ pub mod test_preparation;
 pub mod test_defined_integration;
 pub mod test_outcome;
 pub mod test_action_ids;
+pub mod test_attempt;

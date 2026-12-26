@@ -14,6 +14,7 @@ pub mod layout;
 pub mod level;
 pub mod level_store;
 pub mod spatial;
+pub mod change;
 pub mod world;
 
 #[cfg(test)]

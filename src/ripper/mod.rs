@@ -12,6 +12,7 @@ pub mod packs;
 pub mod render;
 pub mod world;
 pub mod payload;
+pub mod simulation;
 
 #[cfg(test)]
 mod test_support;

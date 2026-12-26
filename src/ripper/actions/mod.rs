@@ -12,6 +12,8 @@ pub mod resolution;
 pub mod vocabulary;
 pub mod preparation;
 pub mod outcome;
+pub mod attempt;
+
 
 pub use defined::{
     DefinedAction,
@@ -59,6 +61,9 @@ pub use ids::{
     ActionAttemptId,
     ActionAttemptIdAllocator,
 };
+
+pub use attempt::ActionAttempt;
+
 //-----------------------------------------------------
 // Tests
 //-----------------------------------------------------

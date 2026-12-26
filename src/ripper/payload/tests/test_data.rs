@@ -144,3 +144,48 @@ fn payload_preserves_field_names_without_normalization() {
         Some(&RuntimeValue::Integer(2))
     );
 }
+
+#[test]
+fn cloning_payload_shares_underlying_runtime_values() {
+    let original = Payload::new([
+        ("energy", RuntimeValue::Integer(42)),
+    ])
+    .unwrap();
+
+    let cloned = original.clone();
+
+    assert_eq!(original, cloned);
+
+    assert!(std::ptr::eq(
+        original.get("energy").unwrap(),
+        cloned.get("energy").unwrap(),
+    ));
+
+    drop(original);
+
+    assert_eq!(
+        cloned.get("energy"),
+        Some(&RuntimeValue::Integer(42))
+    );
+}
+
+#[test]
+fn independently_constructed_payloads_preserve_value_equality() {
+    use std::collections::HashSet;
+
+    let first = Payload::new([
+        ("energy", RuntimeValue::Integer(42)),
+    ])
+    .unwrap();
+
+    let second = Payload::new([
+        ("energy", RuntimeValue::Integer(42)),
+    ])
+    .unwrap();
+
+    assert_eq!(first, second);
+
+    let payloads = HashSet::from([first, second]);
+
+    assert_eq!(payloads.len(), 1);
+}
