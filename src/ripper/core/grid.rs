@@ -80,7 +80,7 @@ impl<T> Grid<T> {
         self.cells.iter_mut()
     }
 
-    pub fn positions(&self) -> impl Iterator<Item = Position> {
+    pub fn positions(&self) -> impl Iterator<Item = Position> + use<T> {
         let width = self.width;
         let height = self.height;
 

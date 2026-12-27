@@ -20,3 +20,4 @@ pub mod test_spatial_integration;
 pub mod test_spawn_geometry;
 pub mod test_terrain_obstructions;
 pub mod test_world_queries;
+pub mod test_projection;

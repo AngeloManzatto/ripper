@@ -27,15 +27,11 @@ fn main() {
     println!("Grid has width of {} and height of {}", grid.width(), grid.height());
 
     // Create a diagonal wall. We cannot use directly grid.positions() here since it is an immutable borrow
-    let positions: Vec<Position> = grid.positions().collect();
-
-    for position in positions{
-        
+    for position in grid.positions() {
         if position.col == position.row {
             let cell = grid.get_mut(position).unwrap();
             *cell = CellType::Wall;
         }
-
     }
 
 

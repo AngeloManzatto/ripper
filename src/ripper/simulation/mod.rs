@@ -15,6 +15,8 @@ pub mod plan;
 pub mod planning;
 pub mod native;
 pub mod movement_policy;
+pub mod systems;
+pub mod conflict;
 
 pub use simulation::{
     Simulation,
