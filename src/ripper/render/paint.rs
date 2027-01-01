@@ -111,6 +111,30 @@ pub fn paint_sprite(frame: &mut Frame, sprite: &Grid<SpriteCell>, anchor: Positi
 }
 
 //-----------------------------------------------------
+// Sprite to Frame
+//-----------------------------------------------------
+
+/// Converts a sprite into a standalone frame with
+/// matching dimensions.
+///
+/// Transparent channels inherit the blank frame's
+/// default appearance.
+pub fn sprite_to_frame(sprite: &Grid<SpriteCell>) -> Frame {
+    let mut frame = blank_frame(
+        sprite.width(),
+        sprite.height(),
+    );
+
+    paint_sprite(
+        &mut frame,
+        sprite,
+        Position::new(0, 0),
+    );
+
+    frame
+}
+
+//-----------------------------------------------------
 // Paint Entities
 //-----------------------------------------------------
 

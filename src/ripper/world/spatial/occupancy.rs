@@ -106,6 +106,104 @@ impl<'a> ProjectedOccupancy<'a> {
         self.modified.len()
     }
 
+    /// Returns the locations materialized by the
+    /// occupancy overlay.
+    ///
+    /// Locations are ordered by level identity,
+    /// row and column, independently of relocation
+    /// submission order.
+    ///
+    /// Includes vacated and newly occupied cells.
+    /// Does not include untouched cells or determine
+    /// whether any occupancy is permitted by policy.
+    pub fn modified_locations(&self) -> Vec<Location> {
+        let mut locations: Vec<_> = self
+            .modified
+            .keys()
+            .copied()
+            .collect();
+
+        locations.sort_unstable_by_key(|location| {
+            (
+                location.level_id(),
+                location.position().row,
+                location.position().col,
+            )
+        });
+
+        locations
+    }
+
+    /// Returns materialized overlay locations containing
+    /// multiple solid entities.
+    ///
+    /// Locations and occupants are returned in
+    /// deterministic order.
+    ///
+    /// May include previously existing overlaps.
+    /// Does not inspect untouched locations or determine
+    /// whether shared occupancy is permitted.
+    pub fn modified_overlaps(&self) -> Vec<ProjectedCellOverlap> {
+        let mut overlaps = Vec::new();
+
+        for location in self.modified_locations() {
+            let occupants = &self.modified[&location];
+
+            if occupants.len() > 1 {
+                overlaps.push(ProjectedCellOverlap {
+                    location,
+                    occupants: occupants
+                        .iter()
+                        .copied()
+                        .collect(),
+                });
+            }
+        }
+
+        overlaps
+    }
+
+    /// Classifies modified projected overlaps by
+    /// comparing their occupants with the base index.
+    ///
+    /// Preserves deterministic location and entity
+    /// ordering.
+    ///
+    /// Does not classify shared occupancy as legal
+    /// or illegal.
+    pub fn assess_modified_overlaps(
+        &self,
+    ) -> Vec<ProjectedCellOverlapAssessment> {
+        self.modified_overlaps()
+            .into_iter()
+            .map(|overlap| {
+                let location = overlap.location;
+
+                let original: HashSet<_> = self
+                    .base
+                    .entities_at(
+                        location.level_id(),
+                        location.position(),
+                    )
+                    .collect();
+
+                let (retained_occupants, entering_occupants) =
+                    overlap
+                        .occupants
+                        .into_iter()
+                        .partition(|entity_id| {
+                            original.contains(entity_id)
+                        });
+
+                ProjectedCellOverlapAssessment {
+                    location,
+                    retained_occupants,
+                    entering_occupants,
+                }
+            })
+            .collect()
+    }
+
     /// Returns projected occupants in deterministic
     /// entity identity order.
     pub fn entities_at(
@@ -127,6 +225,59 @@ impl<'a> ProjectedOccupancy<'a> {
             .copied()
             .chain(original.into_iter().flatten())
     }
+}
+
+//-----------------------------------------------------
+// ProjectedCellOverlap
+//-----------------------------------------------------
+
+/// Describes a projected location occupied by
+/// multiple solid entities.
+///
+/// Represents spatial information, not a collision
+/// policy violation or relocation rejection.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProjectedCellOverlap {
+    pub location: Location,
+    pub occupants: Vec<EntityId>,
+}
+
+//-----------------------------------------------------
+// ProjectedCellOverlapAssessment
+//-----------------------------------------------------
+
+/// Classifies the occupants of a projected shared
+/// location relative to the original spatial index.
+///
+/// Retained occupants already occupied the location.
+/// Entering occupants would begin occupying it.
+///
+/// Does not evaluate collision policies or describe
+/// overlaps that disappear entirely.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProjectedCellOverlapAssessment {
+    pub location: Location,
+    pub retained_occupants: Vec<EntityId>,
+    pub entering_occupants: Vec<EntityId>,
+}
+
+//-----------------------------------------------------
+// ProjectedCellDependency
+//-----------------------------------------------------
+
+/// Describes a projected location where some
+/// solid entities depart while others enter.
+///
+/// Represents potential relocation dependencies
+/// between entering and vacating occupants.
+///
+/// Does not determine whether those dependencies
+/// are mandatory under a simulation policy.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProjectedCellDependency {
+    pub location: Location,
+    pub vacating_occupants: Vec<EntityId>,
+    pub entering_occupants: Vec<EntityId>,
 }
 
 //-----------------------------------------------------
@@ -226,6 +377,64 @@ impl<'a> ProjectedOccupancy<'a> {
         }
 
         Ok(occupancy)
+    }
+
+    /// Returns locations where projected entering
+    /// occupants replace vacating occupants.
+    ///
+    /// Compares the projected occupancy with the
+    /// original spatial index.
+    ///
+    /// Locations and occupants are returned in
+    /// deterministic order.
+    ///
+    /// Does not evaluate collision policies.
+    pub fn relocation_dependencies(
+        &self,
+    ) -> Vec<ProjectedCellDependency> {
+        let mut dependencies = Vec::new();
+
+        for location in self.modified_locations() {
+            let projected = &self.modified[&location];
+
+            if projected.is_empty() {
+                continue;
+            }
+
+            let original: BTreeSet<_> = self
+                .base
+                .entities_at(
+                    location.level_id(),
+                    location.position(),
+                )
+                .collect();
+
+            let vacating_occupants: Vec<_> = original
+                .difference(projected)
+                .copied()
+                .collect();
+
+            if vacating_occupants.is_empty() {
+                continue;
+            }
+
+            let entering_occupants: Vec<_> = projected
+                .difference(&original)
+                .copied()
+                .collect();
+
+            if entering_occupants.is_empty() {
+                continue;
+            }
+
+            dependencies.push(ProjectedCellDependency {
+                location,
+                vacating_occupants,
+                entering_occupants,
+            });
+        }
+
+        dependencies
     }
 
 }

@@ -79,6 +79,49 @@ use super::super::super::movement_policy::{
     MovementPolicyDecision,
 };
 
+use crate::ripper::actions::{
+    ActionRejection,
+    ActionOutcomeStatus,
+};
+
+use crate::ripper::payload::Payload;
+
+use crate::ripper::simulation::StepCommitError;
+
+use crate::ripper::simulation::conflict::{
+    RejectCompetingWrites,
+    RejectNewOverlaps,
+    combine_proposals,
+};
+
+use crate::ripper::simulation::{
+    SelectAll,
+    StepExecutionError,
+};
+
+fn test_conflict_policies() -> (
+    RejectCompetingWrites,
+    RejectNewOverlaps,
+) {
+    (
+        RejectCompetingWrites::new(
+            ActionRejection::new(
+                "test:write_policy",
+                "test:competing_write",
+                Payload::default(),
+            ),
+        ),
+
+        RejectNewOverlaps::new(
+            ActionRejection::new(
+                "test:spatial_policy",
+                "test:overlap",
+                Payload::default(),
+            ),
+        ),
+    )
+}
+
 //-----------------------------------------------------
 // PermitMovement
 //-----------------------------------------------------
@@ -199,6 +242,15 @@ struct Scenario {
 //-----------------------------------------------------
 
 fn create_scenario() -> Scenario {
+    create_scenario_with_schedule(
+        Arc::new(SystemSchedule::default()),
+    )
+}
+
+fn create_scenario_with_schedule(
+    schedule: Arc<SystemSchedule>,
+) -> Scenario {
+
     let registry = Arc::new(
         Registry::new(RegistryDefs {
             terrains: vec![empty()],
@@ -246,7 +298,10 @@ fn create_scenario() -> Scenario {
         .spawn_entity(def_id, autonomous_origin)
         .unwrap();
 
-    let mut simulation = Simulation::new(world);
+    let mut simulation = Simulation::with_schedule(
+        world,
+        schedule,
+    );
 
     let code = ActionCode::new(1);
 
@@ -299,6 +354,23 @@ fn create_scenario() -> Scenario {
         actor_origin,
         autonomous_origin,
     }
+}
+
+fn step_vocabulary() -> ActionVocabulary {
+    ActionVocabulary::new([
+        ActionBinding::new(
+            ActionCode::new(0),
+            ActionIntent::Wait,
+        ),
+
+        ActionBinding::new(
+            ActionCode::new(1),
+            ActionIntent::Move {
+                offset: Offset::new(0, 1),
+            },
+        ),
+    ])
+    .unwrap()
 }
 
 //-----------------------------------------------------
@@ -543,3 +615,407 @@ fn autonomous_movement_preserves_assessment_error() {
 
     assert!(context.proposed_changes().is_empty());
 }
+
+#[test]
+fn successful_action_commits_simulation_step() {
+    let mut scenario = create_scenario();
+
+    let destination = Location::new(
+        scenario.actor_origin.level_id(),
+        Position::new(0, 1),
+    );
+
+    // Register another attempt after planning.
+    // It must remain pending after commitment.
+    let queued = scenario.simulation
+        .submit_action(
+            ActionRequest::new(
+                scenario.autonomous,
+                ActionCode::new(1),
+            )
+        )
+        .unwrap();
+
+    let systems = {
+        let implementations =
+            SystemImplementations::<TestSystem>::new();
+
+        let bound = BoundSystemSchedule::new(
+            scenario.simulation.system_schedule(),
+            &implementations,
+        )
+        .unwrap();
+
+        execute_planning_systems(
+            &bound,
+            scenario.simulation.world(),
+            &scenario.planning,
+        )
+        .unwrap()
+    };
+
+    let proposals = combine_proposals(
+        scenario.planning,
+        systems,
+    )
+    .unwrap();
+
+    let (writes, spatial) = test_conflict_policies();
+
+    let result = scenario.simulation
+        .commit_proposal_batch(
+            proposals,
+            &writes,
+            &spatial,
+        )
+        .unwrap();
+
+    assert_eq!(result.tick, SimulationTick::new(1));
+
+    assert_eq!(
+        scenario.simulation.tick(),
+        SimulationTick::new(1),
+    );
+
+    assert_eq!(
+        scenario.simulation.world()
+            .get_component::<Location>(scenario.actor),
+        Some(&destination),
+    );
+
+    assert_eq!(result.outcomes.len(), 1);
+
+    assert_eq!(
+        result.outcomes[0]
+            .as_ref()
+            .unwrap()
+            .stage()
+            .status(),
+        &ActionOutcomeStatus::Completed,
+    );
+
+    assert!(result.rejections.is_empty());
+    assert_eq!(result.committed.len(), 1);
+
+    assert_eq!(
+        scenario.simulation.pending_attempts().len(),
+        1,
+    );
+
+    assert_eq!(
+        scenario.simulation.pending_attempts()[0].id(),
+        queued,
+    );
+
+    let world = scenario.simulation.world();
+
+    assert_eq!(
+        world.solid_index(),
+        &build_solid_index(world).unwrap(),
+    );
+}
+
+#[test]
+fn conflicting_action_and_system_commit_rejected_step() {
+    let mut scenario = create_scenario();
+
+    let systems = execute_test_systems(
+        &scenario,
+        false,
+    );
+
+    let proposals = combine_proposals(
+        scenario.planning,
+        systems,
+    )
+    .unwrap();
+
+    let (writes, spatial) = test_conflict_policies();
+
+    let result = scenario.simulation
+        .commit_proposal_batch(
+            proposals,
+            &writes,
+            &spatial,
+        )
+        .unwrap();
+
+    assert_eq!(
+        scenario.simulation.tick(),
+        SimulationTick::new(1),
+    );
+
+    assert_eq!(result.rejections.len(), 2);
+
+    let status = result.outcomes[0]
+        .as_ref()
+        .unwrap()
+        .stage()
+        .status();
+
+    let ActionOutcomeStatus::Rejected(rejection) = status
+    else {
+        panic!("expected rejected action");
+    };
+
+    assert_eq!(
+        rejection.reason_code(),
+        "test:overlap",
+    );
+
+    let world = scenario.simulation.world();
+
+    assert_eq!(
+        world.get_component::<Location>(scenario.actor),
+        Some(&scenario.actor_origin),
+    );
+
+    assert_eq!(
+        world.get_component::<Location>(
+            scenario.autonomous
+        ),
+        Some(&scenario.autonomous_origin),
+    );
+
+    assert!(
+        scenario.simulation.pending_attempts().is_empty()
+    );
+
+    assert_eq!(
+        world.solid_index(),
+        &build_solid_index(world).unwrap(),
+    );
+}
+
+#[test]
+fn foreign_proposal_batch_does_not_commit_step() {
+    let mut scenario = create_scenario();
+    let foreign = create_scenario();
+
+    let systems = execute_test_systems(
+        &foreign,
+        false,
+    );
+
+    let proposals = combine_proposals(
+        foreign.planning,
+        systems,
+    )
+    .unwrap();
+
+    let (writes, spatial) = test_conflict_policies();
+
+    let result = scenario.simulation
+        .commit_proposal_batch(
+            proposals,
+            &writes,
+            &spatial,
+        );
+
+    assert!(matches!(
+        result,
+        Err(StepCommitError::UnknownPendingAttempt(_))
+    ));
+
+    assert_eq!(
+        scenario.simulation.tick(),
+        SimulationTick::ZERO,
+    );
+
+    assert_eq!(
+        scenario.simulation.pending_attempts().len(),
+        1,
+    );
+
+    assert_eq!(
+        scenario.simulation.world()
+            .get_component::<Location>(scenario.actor),
+        Some(&scenario.actor_origin),
+    );
+}
+
+#[test]
+fn simulation_executes_consecutive_steps() {
+    let mut scenario = create_scenario();
+
+    let vocabulary = step_vocabulary();
+
+    let implementations =
+        SystemImplementations::<TestSystem>::new();
+
+    let (writes, spatial) = test_conflict_policies();
+
+    let destination = Location::new(
+        scenario.actor_origin.level_id(),
+        Position::new(0, 1),
+    );
+
+    // First step: execute the pending movement.
+    let first = scenario.simulation.step(
+        &SelectAll,
+        &vocabulary,
+        &PermitMovement,
+        &implementations,
+        &writes,
+        &spatial,
+    )
+    .unwrap();
+
+    assert_eq!(first.tick, SimulationTick::new(1));
+
+    assert_eq!(
+        scenario.simulation.world()
+            .get_component::<Location>(scenario.actor),
+        Some(&destination),
+    );
+
+    assert_eq!(
+        first.outcomes[0]
+            .as_ref()
+            .unwrap()
+            .stage()
+            .status(),
+        &ActionOutcomeStatus::Completed,
+    );
+
+    assert!(
+        scenario.simulation.pending_attempts().is_empty()
+    );
+
+    // Second step: submit and execute Wait.
+    scenario.simulation
+        .submit_action(
+            ActionRequest::new(
+                scenario.actor,
+                ActionCode::new(0),
+            ),
+        )
+        .unwrap();
+
+    let second = scenario.simulation.step(
+        &SelectAll,
+        &vocabulary,
+        &PermitMovement,
+        &implementations,
+        &writes,
+        &spatial,
+    )
+    .unwrap();
+
+    assert_eq!(second.tick, SimulationTick::new(2));
+
+    assert_eq!(
+        second.outcomes[0]
+            .as_ref()
+            .unwrap()
+            .stage()
+            .status(),
+        &ActionOutcomeStatus::Completed,
+    );
+
+    assert_eq!(
+        scenario.simulation.world()
+            .get_component::<Location>(scenario.actor),
+        Some(&destination),
+    );
+
+    assert!(
+        scenario.simulation.pending_attempts().is_empty()
+    );
+}
+
+#[test]
+fn simulation_step_executes_configured_systems() {
+    let key = SystemKey::new("test:movement").unwrap();
+
+    let catalog = SystemCatalog::new([
+        SystemDescriptor::new(key.clone(), []),
+    ])
+    .unwrap();
+
+    let schedule = Arc::new(
+        SystemSchedule::new(catalog).unwrap(),
+    );
+
+    let mut scenario =
+        create_scenario_with_schedule(schedule);
+
+    let vocabulary = step_vocabulary();
+
+    let mut implementations =
+        SystemImplementations::<TestSystem>::new();
+
+    let (writes, spatial) = test_conflict_policies();
+
+    // Missing implementation must prevent commitment.
+    let failed = scenario.simulation.step(
+        &SelectAll,
+        &vocabulary,
+        &PermitMovement,
+        &implementations,
+        &writes,
+        &spatial,
+    );
+
+    assert!(matches!(
+        failed,
+        Err(
+            StepExecutionError::ScheduleCompatibility(_)
+        )
+    ));
+
+    assert_eq!(
+        scenario.simulation.tick(),
+        SimulationTick::ZERO,
+    );
+
+    assert_eq!(
+        scenario.simulation.pending_attempts().len(),
+        1,
+    );
+
+    // Register the missing system.
+    implementations
+        .register(
+            key,
+            Box::new(AutonomousMovement {
+                actor: scenario.autonomous,
+                offset: Offset::new(0, -1),
+            }),
+        )
+        .unwrap();
+
+    // Retry the simulation step.
+    let result = scenario.simulation.step(
+        &SelectAll,
+        &vocabulary,
+        &PermitMovement,
+        &implementations,
+        &writes,
+        &spatial,
+    )
+    .unwrap();
+
+    assert_eq!(result.tick, SimulationTick::new(1));
+
+    assert_eq!(result.rejections.len(), 2);
+
+    let world = scenario.simulation.world();
+
+    assert_eq!(
+        world.get_component::<Location>(scenario.actor),
+        Some(&scenario.actor_origin),
+    );
+
+    assert_eq!(
+        world.get_component::<Location>(
+            scenario.autonomous
+        ),
+        Some(&scenario.autonomous_origin),
+    );
+
+    assert!(
+        scenario.simulation.pending_attempts().is_empty()
+    );
+}
+

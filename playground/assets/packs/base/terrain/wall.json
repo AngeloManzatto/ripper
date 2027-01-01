@@ -1,0 +1,7 @@
+{
+  "glyph": "#",
+  "fg_color": "#c8c8c8",
+  "bg_color": "#303030",
+  "walkable": false,
+  "transparent": false
+}

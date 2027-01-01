@@ -2,6 +2,7 @@
 // Libraries
 //-----------------------------------------------------
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use crate::ripper::content::Registry;
@@ -28,6 +29,16 @@ use crate::ripper::world::spatial::collision::{
 };
 
 use crate::ripper::world::spatial::placement::resolve_placement_footprint;
+
+use crate::ripper::world::change::{
+    WorldChange,
+    WorldChangeTarget,
+};
+
+use crate::ripper::world::spatial::projection::{
+    project_relocation,
+    RelocationProjectionError,
+};
 
 //-----------------------------------------------------
 // LevelInsertError
@@ -104,6 +115,22 @@ pub enum RelocationError {
 
     /// The derived spatial index could not be updated.
     IndexError(SpatialIndexError),
+}
+
+//-----------------------------------------------------
+// WorldCommitError
+//-----------------------------------------------------
+
+/// Indicates that a proposed world change batch
+/// failed structural validation before commitment.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WorldCommitError {
+    DuplicateWriteTarget(WorldChangeTarget),
+
+    Projection {
+        entity_id: EntityId,
+        error: RelocationProjectionError,
+    },
 }
 
 //-----------------------------------------------------
@@ -548,6 +575,91 @@ impl World {
 
         Ok(previous)
     }
+
+    /// Atomically commits a batch of world changes.
+    ///
+    /// Every change is structurally validated against
+    /// the original world before any mutation occurs.
+    ///
+    /// Does not evaluate gameplay or collision policies.
+    ///
+    /// Validation failures leave the world unchanged.
+    pub fn commit_changes<'a>(
+        &mut self,
+        changes: impl IntoIterator<Item = &'a WorldChange>,
+    ) -> Result<(), WorldCommitError> {
+        let mut targets = BTreeSet::new();
+        let mut relocations = Vec::new();
+
+        // Phase 1: Validate all candidate changes.
+        for change in changes {
+            for target in change.exclusive_write_targets() {
+                if !targets.insert(target) {
+                    return Err(
+                        WorldCommitError::DuplicateWriteTarget(
+                            target,
+                        ),
+                    );
+                }
+            }
+
+            match change {
+                WorldChange::RelocateEntity(relocation) => {
+                    let projection = project_relocation(
+                        self,
+                        *relocation,
+                    )
+                    .map_err(|error| {
+                        WorldCommitError::Projection {
+                            entity_id: relocation.entity_id(),
+                            error,
+                        }
+                    })?;
+
+                    relocations.push((
+                        *relocation,
+                        projection.destination_cells().to_vec(),
+                    ));
+                }
+            }
+        }
+
+        if relocations.is_empty() {
+            return Ok(());
+        }
+
+        // Phase 2: Apply validated changes.
+        let locations = self
+            .components
+            .get_store_mut::<Location>()
+            .expect(
+                "validated relocations require Location storage"
+            );
+
+        for (relocation, cells) in relocations {
+            let entity_id = relocation.entity_id();
+            let destination = relocation.destination();
+
+            self.solid_index
+                .replace(
+                    entity_id,
+                    destination.level_id(),
+                    &cells,
+                )
+                .expect(
+                    "validated entity must have indexed footprint"
+                );
+
+            *locations
+                .get_mut(entity_id)
+                .expect(
+                    "validated entity must have Location"
+                ) = destination;
+        }
+
+        Ok(())
+    }
+
 }
 
 //-----------------------------------------------------

@@ -1,0 +1,17 @@
+{
+  "format_version": 1,
+  "fields": [
+    {
+      "name": "actor",
+      "type": "entity_id"
+    },
+    {
+      "name": "target",
+      "type": "entity_id"
+    },
+    {
+      "name": "active",
+      "type": "boolean"
+    }
+  ]
+}

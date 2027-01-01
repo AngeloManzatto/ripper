@@ -1,0 +1,13 @@
+{
+  "format_version": 1,
+  "fields": [
+    {
+      "name": "target",
+      "type": "entity_id"
+    },
+    {
+      "name": "active",
+      "type": "boolean"
+    }
+  ]
+}

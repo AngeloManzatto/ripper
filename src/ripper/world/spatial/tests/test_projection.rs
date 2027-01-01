@@ -35,8 +35,11 @@ use super::super::projection::{
 };
 
 use super::super::occupancy::{
+    ProjectedCellOverlap,
+    ProjectedCellOverlapAssessment,
     ProjectedOccupancy,
     ProjectedOccupancyError,
+    ProjectedCellDependency,
 };
 
 //-----------------------------------------------------
@@ -950,6 +953,430 @@ fn multiple_relocation_projection_preserves_world_on_failure() {
     assert_eq!(
         world.get_component::<Location>(second),
         Some(&b),
+    );
+}
+
+#[test]
+fn empty_projected_occupancy_has_no_modified_locations() {
+    let (world, _, _, _) = test_world(
+        Grid::new(1, 1, true),
+    );
+
+    let occupancy = ProjectedOccupancy::new(
+        world.solid_index(),
+    );
+
+    assert!(occupancy.modified_locations().is_empty());
+}
+
+#[test]
+fn projected_occupancy_returns_modified_locations() {
+    let (world, actor, origin, _) = test_world(
+        Grid::new(2, 1, true),
+    );
+
+    let level = origin.level_id();
+
+    let destination = Location::new(
+        level,
+        Position::new(0, 1),
+    );
+
+    let change = RelocationChange::new(
+        actor,
+        origin,
+        destination,
+    )
+    .unwrap();
+
+    let occupancy = ProjectedOccupancy::from_relocation(
+        &world,
+        change,
+    )
+    .unwrap();
+
+    assert_eq!(
+        occupancy.modified_locations(),
+        vec![
+            origin,
+            Location::new(
+                level,
+                Position::new(0, 2),
+            ),
+        ],
+    );
+}
+
+#[test]
+fn modified_locations_are_independent_of_relocation_order() {
+    let (world, first, second, a, b) = test_two_actors();
+
+    let c = Location::new(
+        a.level_id(),
+        Position::new(0, 2),
+    );
+
+    let first_change =
+        RelocationChange::new(first, a, c).unwrap();
+
+    let second_change =
+        RelocationChange::new(second, b, c).unwrap();
+
+    let forward = ProjectedOccupancy::from_relocations(
+        &world,
+        [first_change, second_change],
+    )
+    .unwrap();
+
+    let reverse = ProjectedOccupancy::from_relocations(
+        &world,
+        [second_change, first_change],
+    )
+    .unwrap();
+
+    assert_eq!(
+        forward.modified_locations(),
+        vec![a, b, c],
+    );
+
+    assert_eq!(
+        forward.modified_locations(),
+        reverse.modified_locations(),
+    );
+}
+
+#[test]
+fn projected_occupancy_reports_shared_destinations() {
+    let (world, first, second, a, b) = test_two_actors();
+
+    let destination = Location::new(
+        a.level_id(),
+        Position::new(0, 3),
+    );
+
+    let first_change = RelocationChange::new(
+        first,
+        a,
+        destination,
+    )
+    .unwrap();
+
+    let second_change = RelocationChange::new(
+        second,
+        b,
+        destination,
+    )
+    .unwrap();
+
+    let forward = ProjectedOccupancy::from_relocations(
+        &world,
+        [first_change, second_change],
+    )
+    .unwrap();
+
+    let reverse = ProjectedOccupancy::from_relocations(
+        &world,
+        [second_change, first_change],
+    )
+    .unwrap();
+
+    assert_eq!(
+        forward.modified_overlaps(),
+        vec![ProjectedCellOverlap {
+            location: destination,
+            occupants: vec![first, second],
+        }],
+    );
+
+    assert_eq!(
+        forward.modified_overlaps(),
+        reverse.modified_overlaps(),
+    );
+}
+
+#[test]
+fn projected_occupancy_swap_has_no_overlaps() {
+    let (world, first, second, a, b) = test_two_actors();
+
+    let changes = [
+        RelocationChange::new(first, a, b).unwrap(),
+        RelocationChange::new(second, b, a).unwrap(),
+    ];
+
+    let occupancy = ProjectedOccupancy::from_relocations(
+        &world,
+        changes,
+    )
+    .unwrap();
+
+    assert!(occupancy.modified_overlaps().is_empty());
+}
+
+#[test]
+fn projected_occupancy_reports_surviving_overlaps() {
+    let (mut world, actor, origin, _) = test_world(
+        Grid::new(1, 1, true),
+    );
+
+    let def_id = world
+        .get_entity(actor)
+        .unwrap()
+        .def_id();
+
+    let second = world
+        .spawn_entity(def_id, origin)
+        .unwrap();
+
+    let third = world
+        .spawn_entity(def_id, origin)
+        .unwrap();
+
+    let untouched = ProjectedOccupancy::new(
+        world.solid_index(),
+    );
+
+    assert!(untouched.modified_overlaps().is_empty());
+
+    let destination = Location::new(
+        origin.level_id(),
+        Position::new(0, 1),
+    );
+
+    let change = RelocationChange::new(
+        actor,
+        origin,
+        destination,
+    )
+    .unwrap();
+
+    let occupancy = ProjectedOccupancy::from_relocation(
+        &world,
+        change,
+    )
+    .unwrap();
+
+    assert_eq!(
+        occupancy.modified_overlaps(),
+        vec![ProjectedCellOverlap {
+            location: origin,
+            occupants: vec![second, third],
+        }],
+    );
+}
+
+#[test]
+fn projected_overlap_assessment_identifies_new_occupants() {
+    let (world, first, second, a, b) = test_two_actors();
+
+    let destination = Location::new(
+        a.level_id(),
+        Position::new(0, 3),
+    );
+
+    let changes = [
+        RelocationChange::new(first, a, destination)
+            .unwrap(),
+        RelocationChange::new(second, b, destination)
+            .unwrap(),
+    ];
+
+    let occupancy = ProjectedOccupancy::from_relocations(
+        &world,
+        changes,
+    )
+    .unwrap();
+
+    assert_eq!(
+        occupancy.assess_modified_overlaps(),
+        vec![ProjectedCellOverlapAssessment {
+            location: destination,
+            retained_occupants: vec![],
+            entering_occupants: vec![first, second],
+        }],
+    );
+}
+
+#[test]
+fn projected_overlap_assessment_distinguishes_occupants() {
+    let (mut world, first, second, a, b) =
+        test_two_actors();
+
+    let def_id = world
+        .get_entity(first)
+        .unwrap()
+        .def_id();
+
+    let third = world
+        .spawn_entity(def_id, b)
+        .unwrap();
+
+    let change = RelocationChange::new(
+        first,
+        a,
+        b,
+    )
+    .unwrap();
+
+    let occupancy = ProjectedOccupancy::from_relocation(
+        &world,
+        change,
+    )
+    .unwrap();
+
+    assert_eq!(
+        occupancy.assess_modified_overlaps(),
+        vec![ProjectedCellOverlapAssessment {
+            location: b,
+            retained_occupants: vec![second, third],
+            entering_occupants: vec![first],
+        }],
+    );
+}
+
+#[test]
+fn projected_overlap_assessment_preserves_existing_overlap() {
+    let (mut world, actor, origin, _) = test_world(
+        Grid::new(1, 1, true),
+    );
+
+    let def_id = world
+        .get_entity(actor)
+        .unwrap()
+        .def_id();
+
+    let second = world
+        .spawn_entity(def_id, origin)
+        .unwrap();
+
+    let third = world
+        .spawn_entity(def_id, origin)
+        .unwrap();
+
+    let destination = Location::new(
+        origin.level_id(),
+        Position::new(0, 1),
+    );
+
+    let change = RelocationChange::new(
+        actor,
+        origin,
+        destination,
+    )
+    .unwrap();
+
+    let occupancy = ProjectedOccupancy::from_relocation(
+        &world,
+        change,
+    )
+    .unwrap();
+
+    assert_eq!(
+        occupancy.assess_modified_overlaps(),
+        vec![ProjectedCellOverlapAssessment {
+            location: origin,
+            retained_occupants: vec![second, third],
+            entering_occupants: vec![],
+        }],
+    );
+}
+
+#[test]
+fn projected_occupancy_identifies_following_dependency() {
+    let (world, first, second, a, b) = test_two_actors();
+
+    let c = Location::new(
+        b.level_id(),
+        Position::new(0, 3),
+    );
+
+    let changes = [
+        RelocationChange::new(first, a, b).unwrap(),
+        RelocationChange::new(second, b, c).unwrap(),
+    ];
+
+    let occupancy = ProjectedOccupancy::from_relocations(
+        &world,
+        changes,
+    )
+    .unwrap();
+
+    assert_eq!(
+        occupancy.relocation_dependencies(),
+        vec![ProjectedCellDependency {
+            location: b,
+            vacating_occupants: vec![second],
+            entering_occupants: vec![first],
+        }],
+    );
+}
+
+#[test]
+fn projected_occupancy_identifies_cyclic_dependencies() {
+    let (world, first, second, a, b) = test_two_actors();
+
+    let first_change =
+        RelocationChange::new(first, a, b).unwrap();
+
+    let second_change =
+        RelocationChange::new(second, b, a).unwrap();
+
+    let forward = ProjectedOccupancy::from_relocations(
+        &world,
+        [first_change, second_change],
+    )
+    .unwrap();
+
+    let reverse = ProjectedOccupancy::from_relocations(
+        &world,
+        [second_change, first_change],
+    )
+    .unwrap();
+
+    assert_eq!(
+        forward.relocation_dependencies(),
+        vec![
+            ProjectedCellDependency {
+                location: a,
+                vacating_occupants: vec![first],
+                entering_occupants: vec![second],
+            },
+            ProjectedCellDependency {
+                location: b,
+                vacating_occupants: vec![second],
+                entering_occupants: vec![first],
+            },
+        ],
+    );
+
+    assert_eq!(
+        forward.relocation_dependencies(),
+        reverse.relocation_dependencies(),
+    );
+}
+
+#[test]
+fn stationary_occupants_do_not_create_relocation_dependencies() {
+    let (world, first, second, a, b) = test_two_actors();
+
+    let change =
+        RelocationChange::new(first, a, b).unwrap();
+
+    let occupancy = ProjectedOccupancy::from_relocation(
+        &world,
+        change,
+    )
+    .unwrap();
+
+    assert!(
+        occupancy.relocation_dependencies().is_empty()
+    );
+
+    assert_eq!(
+        occupancy.modified_overlaps(),
+        vec![ProjectedCellOverlap {
+            location: b,
+            occupants: vec![first, second],
+        }],
     );
 }
 

@@ -5,7 +5,6 @@
 use std::sync::Arc;
 
 use super::super::frame::{Cell, blank_frame};
-use super::super::paint::paint_terrain;
 
 use crate::ripper::content::ids::TerrainDefId;
 use crate::ripper::content::{Registry, RegistryDefs};
@@ -15,8 +14,14 @@ use crate::ripper::core::position::Position;
 use crate::ripper::test_support::{EMPTY_ID, WALL_ID, base_registry, empty, void, wall};
 
 use crate::ripper::content::sprite::SpriteCell;
-use crate::ripper::render::paint::{paint_cell, paint_level};
 use crate::ripper::world::level::Level;
+
+use crate::ripper::render::paint::{
+    paint_terrain,
+    paint_cell,
+    paint_level,
+    sprite_to_frame,
+};
 
 //-----------------------------------------------------
 // Tests
@@ -207,5 +212,100 @@ fn a_see_through_leaf_over_a_pixel_keeps_the_pixel_colour() {
     assert_eq!(
         with_leaf,
         Cell::new('♣', Color::new(70, 200, 80), Color::new(48, 96, 255))
+    );
+}
+
+#[test]
+fn sprite_to_frame_preserves_dimensions_and_cells() {
+    let mut sprite = Grid::new(
+        3,
+        2,
+        SpriteCell {
+            glyph: Some('g'),
+            fg_color: Some(Color::new(110, 220, 110)),
+            bg_color: Some(Color::new(10, 20, 30)),
+        },
+    );
+
+    *sprite.get_mut(Position::new(1, 2)).unwrap() =
+        SpriteCell {
+            glyph: Some('f'),
+            fg_color: Some(Color::new(226, 88, 34)),
+            bg_color: Some(Color::new(40, 50, 60)),
+        };
+
+    let frame = sprite_to_frame(&sprite);
+
+    assert_eq!(frame.width(), 3);
+    assert_eq!(frame.height(), 2);
+
+    assert_eq!(
+        frame.get(Position::new(0, 0)),
+        Some(&Cell::new(
+            'g',
+            Color::new(110, 220, 110),
+            Color::new(10, 20, 30),
+        )),
+    );
+
+    assert_eq!(
+        frame.get(Position::new(1, 2)),
+        Some(&Cell::new(
+            'f',
+            Color::new(226, 88, 34),
+            Color::new(40, 50, 60),
+        )),
+    );
+}
+
+#[test]
+fn sprite_to_frame_resolves_transparent_channels() {
+    let mut sprite = Grid::new(
+        3,
+        1,
+        SpriteCell::default(),
+    );
+
+    let foreground = Color::new(226, 88, 34);
+    let background = Color::new(58, 111, 216);
+
+    *sprite.get_mut(Position::new(0, 1)).unwrap() =
+        SpriteCell {
+            glyph: Some('g'),
+            fg_color: Some(foreground),
+            ..SpriteCell::default()
+        };
+
+    *sprite.get_mut(Position::new(0, 2)).unwrap() =
+        SpriteCell {
+            bg_color: Some(background),
+            ..SpriteCell::default()
+        };
+
+    let frame = sprite_to_frame(&sprite);
+
+    let blank = Cell::blank();
+
+    assert_eq!(
+        frame.get(Position::new(0, 0)),
+        Some(&blank),
+    );
+
+    assert_eq!(
+        frame.get(Position::new(0, 1)),
+        Some(&Cell::new(
+            'g',
+            foreground,
+            blank.bg_color,
+        )),
+    );
+
+    assert_eq!(
+        frame.get(Position::new(0, 2)),
+        Some(&Cell::new(
+            blank.glyph,
+            blank.fg_color,
+            background,
+        )),
     );
 }

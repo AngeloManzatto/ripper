@@ -21,6 +21,9 @@ pub mod conflict;
 pub use simulation::{
     Simulation,
     ActionSubmissionError,
+    CommittedStep,
+    StepCommitError,
+    StepExecutionError,
 };
 
 pub use batch::{

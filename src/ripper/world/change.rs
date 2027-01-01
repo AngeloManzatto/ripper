@@ -73,3 +73,50 @@ impl RelocationChange {
 pub enum WorldChange {
     RelocateEntity(RelocationChange),
 }
+
+//-----------------------------------------------------
+// WorldChangeTarget
+//-----------------------------------------------------
+
+/// Identifies an exclusive world-state write target.
+///
+/// Different changes may affect the same entity
+/// without addressing the same state target.
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Hash,
+)]
+pub enum WorldChangeTarget {
+    EntityLocation(EntityId),
+}
+
+//-----------------------------------------------------
+// WorldChange impl
+//-----------------------------------------------------
+
+impl WorldChange {
+    /// Returns the exclusive write targets associated
+    /// with this primitive world change.
+    ///
+    /// Does not validate the change or determine
+    /// how competing writes should be resolved.
+    pub fn exclusive_write_targets(
+        &self,
+    ) -> impl Iterator<Item = WorldChangeTarget> {
+        let target = match self {
+            Self::RelocateEntity(change) => {
+                WorldChangeTarget::EntityLocation(
+                    change.entity_id(),
+                )
+            }
+        };
+
+        std::iter::once(target)
+    }
+}
